@@ -1,0 +1,67 @@
+# Python virtual environments
+venv/
+.venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environment files and credentials / secrets
+.env
+.env.*
+*.pem
+*.key
+*.cert
+*.p12
+*.pfx
+id_rsa*
+secrets.*
+credentials.json
+client_secrets.json
+
+# SQLite databases and WAL / journal sidecars
+*.db
+*.db-*
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
+
+# Backup files and folders
+backup/
+backups/
+**/backup/
+**/backups/
+safety-*/
+*.bak
+*.backup
+*.dump
+*.orig
+
+# IDE and editor files
+.vscode/
+.idea/
+.vs/
+.history/
+*.swp
+*.swo
+*~
+
+# Temporary and OS-specific files
+*.tmp
+*.temp
+.DS_Store
+Thumbs.db
