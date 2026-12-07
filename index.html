@@ -18,42 +18,64 @@
   /* ============ Design tokens ============ */
   :root {
     color-scheme: light;
-    --bg: #f7f4f1; --surface: #fffdfa; --surface-2: #f2eeeb;
-    --border: #e8e1de; --border-strong: #d9cfcb;
-    --text: #29262b; --text-2: #514a52; --muted: #817780;
-    --accent: #8d718b; --accent-hover: #765d75; --accent-soft: #f0e8ef; --on-accent: #ffffff;
-    --pos: #527866; --pos-soft: #eaf1ec;
-    --neg: #a45e61; --neg-soft: #f7ebea;
-    --warn: #987644; --warn-soft: #f5f0e5;
-    --shadow: 0 2px 8px rgba(56, 42, 52, .045);
-    --shadow-lg: 0 20px 55px rgba(43, 33, 42, .18);
+    --brand-emerald: #064E3B; --brand-emerald-hover: #043C2D; --brand-emerald-soft: #E8F2ED;
+    --brand-blush: #F7C9D4; --brand-blush-soft: #FBE8ED; --brand-blush-border: #E9B8C4;
+    --bg: #F7F8F5; --surface: #FFFFFF; --surface-2: #F0F3EF;
+    --border: #E1E8E2; --border-strong: #C9D5CC;
+    --text: #202D25; --text-2: #405047; --muted: #718078;
+    --accent: var(--brand-emerald); --accent-hover: var(--brand-emerald-hover); --accent-soft: var(--brand-emerald-soft); --on-accent: #ffffff;
+    --pos: #35684B; --pos-soft: #E8F3EC;
+    --neg: #A94952; --neg-soft: #FBEAEC;
+    --warn: #866119; --warn-soft: #FFF4D8;
+    --chart-spending: #064E3B; --chart-mood: #A94F6A; --chart-neutral: #718078;
+    --chart-transport: #286A50; --chart-date: #B65F79; --chart-clothes: #96702E;
+    --chart-shopping: #3D8069; --chart-education: #477785; --chart-medicine: #A65156;
+    --chart-home: #71864F; --chart-others: #718078; --chart-supplies: #956A49;
+    --chart-health: #28796E; --chart-gift: #A54867;
+    --shadow: 0 2px 8px rgba(28, 62, 43, .06);
+    --shadow-lg: 0 20px 55px rgba(21, 43, 30, .18);
+    --overlay: rgba(15, 31, 22, .45);
     --radius: 16px;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]):not([data-theme="dark"]) {
       color-scheme: dark;
-      --bg: #19171b; --surface: #211e23; --surface-2: #2b272e;
-      --border: #39323b; --border-strong: #504650;
-      --text: #f2edf1; --text-2: #d0c5d0; --muted: #a294a1;
-      --accent: #c5a6c2; --accent-hover: #d4b8d1; --accent-soft: #392f3b; --on-accent: #241e25;
-      --pos: #8ab59a; --pos-soft: #29372f;
-      --neg: #d49291; --neg-soft: #3b2b2d;
-      --warn: #d0b078; --warn-soft: #3b3428;
+      --brand-emerald-soft: #294338; --brand-blush-soft: #392A31; --brand-blush-border: #704B58;
+      --bg: #151E19; --surface: #1D2A23; --surface-2: #27362E;
+      --border: #35483C; --border-strong: #4B6253;
+      --text: #F1F6F2; --text-2: #D0DDD4; --muted: #A1B2A7;
+      --accent: #7CCDA5; --accent-hover: #A2E3BD; --accent-soft: #294338; --on-accent: #10291D;
+      --pos: #8BC99E; --pos-soft: #293D31;
+      --neg: #E69AA0; --neg-soft: #452D31;
+      --warn: #E4C27B; --warn-soft: #403923;
+      --chart-spending: #78CBA2; --chart-mood: #E394AA; --chart-neutral: #A1B2A7;
+      --chart-transport: #78C99C; --chart-date: #E394AA; --chart-clothes: #DDB66D;
+      --chart-shopping: #79C4A5; --chart-education: #83B9C5; --chart-medicine: #E28F91;
+      --chart-home: #B2C77C; --chart-others: #A1B2A7; --chart-supplies: #D0A17A;
+      --chart-health: #71C9B8; --chart-gift: #E28AA5;
       --shadow: 0 2px 8px rgba(0, 0, 0, .18);
       --shadow-lg: 0 20px 55px rgba(0, 0, 0, .45);
+      --overlay: rgba(0, 0, 0, .62);
     }
   }
   :root[data-theme="dark"] {
     color-scheme: dark;
-    --bg: #19171b; --surface: #211e23; --surface-2: #2b272e;
-    --border: #39323b; --border-strong: #504650;
-    --text: #f2edf1; --text-2: #d0c5d0; --muted: #a294a1;
-    --accent: #c5a6c2; --accent-hover: #d4b8d1; --accent-soft: #392f3b; --on-accent: #241e25;
-    --pos: #8ab59a; --pos-soft: #29372f;
-    --neg: #d49291; --neg-soft: #3b2b2d;
-    --warn: #d0b078; --warn-soft: #3b3428;
+    --brand-emerald-soft: #294338; --brand-blush-soft: #392A31; --brand-blush-border: #704B58;
+    --bg: #151E19; --surface: #1D2A23; --surface-2: #27362E;
+    --border: #35483C; --border-strong: #4B6253;
+    --text: #F1F6F2; --text-2: #D0DDD4; --muted: #A1B2A7;
+    --accent: #7CCDA5; --accent-hover: #A2E3BD; --accent-soft: #294338; --on-accent: #10291D;
+    --pos: #8BC99E; --pos-soft: #293D31;
+    --neg: #E69AA0; --neg-soft: #452D31;
+    --warn: #E4C27B; --warn-soft: #403923;
+    --chart-spending: #78CBA2; --chart-mood: #E394AA; --chart-neutral: #A1B2A7;
+    --chart-transport: #78C99C; --chart-date: #E394AA; --chart-clothes: #DDB66D;
+    --chart-shopping: #79C4A5; --chart-education: #83B9C5; --chart-medicine: #E28F91;
+    --chart-home: #B2C77C; --chart-others: #A1B2A7; --chart-supplies: #D0A17A;
+    --chart-health: #71C9B8; --chart-gift: #E28AA5;
     --shadow: 0 2px 8px rgba(0, 0, 0, .18);
     --shadow-lg: 0 20px 55px rgba(0, 0, 0, .45);
+    --overlay: rgba(0, 0, 0, .62);
   }
 
   /* ============ Base ============ */
@@ -80,7 +102,9 @@
     padding: 22px 14px 16px; overflow-y: auto;
   }
   .brand { display: flex; align-items: center; gap: 10px; padding: 0 10px 24px; font-weight: 700; font-size: 1.1rem; letter-spacing: -.01em; }
-  .brand-mark { width: 30px; height: 30px; border-radius: 9px; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font-size: .85rem; font-weight: 700; }
+  .brand-mark { display: block; width: 34px; height: 34px; flex: 0 0 34px; filter: drop-shadow(0 3px 6px rgba(6, 78, 59, .18)); }
+  .brand-mark-bg { fill: var(--brand-emerald); }
+  .brand-mark-glyph { fill: none; stroke: var(--brand-blush); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
   .nav-group { margin-bottom: 18px; }
   .nav-label { font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); padding: 0 12px 6px; font-weight: 600; }
   .nav a { display: flex; align-items: center; gap: 11px; padding: 9px 12px; border-radius: 9px; color: var(--text-2); text-decoration: none; font-weight: 500; }
@@ -278,7 +302,7 @@
   /* ============ Modal & toasts ============ */
   dialog.modal { border: 1px solid var(--border); border-radius: 14px; padding: 0; background: var(--surface); color: var(--text); width: min(460px, calc(100vw - 32px)); box-shadow: var(--shadow-lg); }
   dialog.mood-modal { width: min(700px, calc(100vw - 28px)); max-height: min(92vh, 900px); overflow-y: auto; }
-  dialog.modal::backdrop { background: rgba(8, 11, 20, .55); }
+  dialog.modal::backdrop { background: var(--overlay); }
   .modal-head { padding: 20px 22px 0; }
   .modal-head h3 { font-size: 1.1rem; font-weight: 650; }
   .modal-body { padding: 16px 22px 4px; display: flex; flex-direction: column; gap: 14px; }
@@ -299,7 +323,7 @@
     .app { grid-template-columns: 1fr; }
     .sidebar { position: fixed; z-index: 50; left: 0; top: 0; width: 280px; transform: translateX(-100%); transition: transform .2s ease; box-shadow: var(--shadow-lg); }
     body.nav-open .sidebar { transform: none; }
-    body.nav-open .scrim { display: block; position: fixed; inset: 0; background: rgba(8, 11, 20, .5); z-index: 40; }
+    body.nav-open .scrim { display: block; position: fixed; inset: 0; background: var(--overlay); z-index: 40; }
     .topbar { display: flex; position: sticky; top: 0; z-index: 30; align-items: center; gap: 12px; padding: 10px 16px; background: var(--surface); border-bottom: 1px solid var(--border); font-weight: 700; }
     .topbar button { border: 0; background: transparent; cursor: pointer; padding: 6px; border-radius: 8px; display: grid; place-items: center; }
     .topbar svg { width: 22px; height: 22px; }
@@ -320,7 +344,6 @@
   .app { grid-template-columns: 248px minmax(0, 1fr); }
   .sidebar { padding: 26px 16px 18px; background: var(--surface); border-right-color: transparent; box-shadow: 1px 0 0 var(--border); }
   .brand { padding: 0 10px 30px; letter-spacing: -.035em; font-size: 1.16rem; }
-  .brand-mark { width: 34px; height: 34px; border-radius: 12px; box-shadow: 0 4px 12px rgba(95, 70, 93, .16); }
   .nav { display: grid; gap: 3px; }
   .nav a { min-height: 42px; border-radius: 11px; gap: 12px; transition: background .18s ease, color .18s ease, transform .18s ease; }
   .nav a:hover { background: var(--surface-2); transform: translateX(2px); }
@@ -343,17 +366,13 @@
   .stat-value { font-size: 1.55rem; letter-spacing: -.04em; }
   .section-title { font-size: 1.08rem; letter-spacing: -.025em; margin-bottom: 15px; }
 
-  .dashboard-budget-card { border-color: #e3d6e0; background: #fcf8fb; box-shadow: 0 10px 30px rgba(91, 67, 87, .07); }
-  :root[data-theme="dark"] .dashboard-budget-card { border-color: var(--border); background: #28232a; }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]):not([data-theme="dark"]) .dashboard-budget-card { border-color: var(--border); background: #28232a; }
-  }
+  .dashboard-budget-card { border-color: var(--brand-emerald-soft); background: var(--surface); box-shadow: var(--shadow); }
   .dashboard-budget-card .card-head { margin-bottom: 22px; }
   .dashboard-budget-card .card-head h2 { font-size: 1.12rem; }
   .budget-progress-layout { display: grid; grid-template-columns: minmax(150px, .8fr) minmax(0, 1.5fr); align-items: center; gap: 24px; }
   .budget-donut { display: block; width: min(100%, 190px); margin: 0 auto; overflow: visible; }
   .budget-donut-track { fill: none; stroke: var(--surface-2); }
-  .budget-donut-progress { fill: none; stroke: #987a96; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 90px 90px; transition: stroke-dashoffset .8s cubic-bezier(.22, 1, .36, 1); }
+  .budget-donut-progress { fill: none; stroke: var(--accent); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 90px 90px; transition: stroke-dashoffset .8s cubic-bezier(.22, 1, .36, 1); }
   .budget-donut-percent { fill: var(--text); font-size: 25px; font-weight: 700; text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; }
   .budget-donut-caption { fill: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: .08em; text-anchor: middle; }
   .budget-progress-details { min-width: 0; }
@@ -364,10 +383,9 @@
   .budget-progress-value strong { text-align: right; overflow-wrap: anywhere; }
   .budget-legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 18px; color: var(--muted); font-size: .78rem; }
   .budget-legend-item { display: inline-flex; align-items: center; gap: 7px; }
-  .budget-legend-dot { width: 9px; height: 9px; border-radius: 50%; background: #987a96; }
+  .budget-legend-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
   .budget-legend-dot.remaining { background: var(--border-strong); }
-  .dashboard-budget-empty { border: 1px dashed var(--border-strong); border-radius: 14px; background: rgba(255,255,255,.28); }
-  :root[data-theme="dark"] .dashboard-budget-empty { background: rgba(255,255,255,.025); }
+  .dashboard-budget-empty { border: 1px dashed var(--border-strong); border-radius: 14px; background: var(--surface-2); }
   @media (max-width: 640px) {
     .budget-progress-layout { grid-template-columns: minmax(110px, .7fr) minmax(0, 1.3fr); gap: 16px; }
     .budget-donut { width: min(100%, 150px); }
@@ -385,14 +403,10 @@
     .budget-donut-progress { transition: none; }
   }
   .dashboard-category-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-  .dashboard-category-tiles .category-option { min-height: 72px; justify-content: flex-start; gap: 12px; padding: 12px 14px; border-color: transparent; background: rgba(255, 253, 250, .72); box-shadow: 0 2px 8px rgba(56, 42, 52, .035); }
+  .dashboard-category-tiles .category-option { min-height: 72px; justify-content: flex-start; gap: 12px; padding: 12px 14px; border-color: transparent; background: var(--surface); box-shadow: var(--shadow); }
   .dashboard-category-tiles .category-option:hover { border-color: var(--border-strong); background: var(--surface); box-shadow: var(--shadow); transform: translateY(-2px); }
   .dashboard-category-tiles .feature .fi { width: 38px; height: 38px; border-radius: 12px; }
   .dashboard-category-tiles .feature .fi svg { width: 17px; height: 17px; }
-  :root[data-theme="dark"] .dashboard-category-tiles .category-option { background: var(--surface); border-color: var(--border); }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]):not([data-theme="dark"]) .dashboard-category-tiles .category-option { background: var(--surface); border-color: var(--border); }
-  }
   .dashboard-people-card .stats { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
   .stat-link { border-color: transparent; background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); }
   .stat-link:hover { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent), var(--shadow); transform: translateY(-2px); }
@@ -409,7 +423,7 @@
   .loan-card .bd-nums { margin-top: 18px; }
   .loan-repayments { border-top: 1px solid var(--border); margin-top: 18px; padding-top: 16px; }
   .mood-dashboard-row { align-items: stretch; }
-  .mood-card { border-color: #e8dfe8; background: linear-gradient(145deg, #fcf8fb, var(--surface) 72%); }
+  .mood-card { border-color: var(--brand-blush-border); background: linear-gradient(145deg, var(--brand-blush-soft), var(--surface) 72%); }
   .mood-card .mood-state { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
   .mood-card .chart-svg { min-height: 120px; }
   .mood-chart-note { color: var(--muted); font-size: .76rem; margin-top: 8px; }
@@ -433,16 +447,8 @@
   .mood-theme { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
   .mood-theme:last-child { border-bottom: 0; }
   .mood-skip { color: var(--muted); }
-  :root[data-theme="dark"] .mood-card { border-color: var(--border); background: var(--surface); }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]):not([data-theme="dark"]) .mood-card { border-color: var(--border); background: var(--surface); }
-  }
 
-  .voice-card { border-color: #e3d6e0; background: linear-gradient(135deg, #fcf8fb, var(--surface) 72%); }
-  :root[data-theme="dark"] .voice-card { border-color: var(--border); background: var(--surface); }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]):not([data-theme="dark"]) .voice-card { border-color: var(--border); background: var(--surface); }
-  }
+  .voice-card { border-color: var(--brand-blush-border); background: linear-gradient(135deg, var(--brand-blush-soft), var(--surface) 72%); }
   .voice-card .card-head { margin-bottom: 14px; }
   .voice-card .card-head h2 { font-size: 1.14rem; letter-spacing: -.03em; }
   .voice-card .voice-mark { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; flex: 0 0 auto; color: var(--accent); background: var(--accent-soft); }
@@ -492,13 +498,13 @@
   .form-error { line-height: 1.45; }
   .btn { height: 42px; padding: 0 17px; border-color: var(--border); border-radius: 11px; font-weight: 600; transition: background .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease, transform .18s ease; }
   .btn:hover { border-color: var(--border-strong); transform: translateY(-1px); }
-  .btn.primary { box-shadow: 0 4px 10px rgba(105, 78, 103, .14); }
-  .btn.primary:hover { box-shadow: 0 6px 14px rgba(105, 78, 103, .19); }
+  .btn.primary { box-shadow: 0 4px 10px rgba(6, 78, 59, .14); }
+  .btn.primary:hover { box-shadow: 0 6px 14px rgba(6, 78, 59, .19); }
   .btn.sm { height: 34px; border-radius: 9px; }
   .btn:active { transform: translateY(0); }
   .seg { padding: 4px; border: 0; border-radius: 11px; background: var(--surface-2); }
   .seg-btn { border-radius: 8px; }
-  .seg-btn.on { color: var(--accent); box-shadow: 0 1px 4px rgba(46, 34, 46, .1); }
+  .seg-btn.on { color: var(--accent); box-shadow: 0 1px 4px rgba(28, 62, 43, .1); }
 
   .tbl-wrap { border-radius: 11px; }
   .tbl { border-collapse: separate; border-spacing: 0; }
@@ -524,7 +530,7 @@
   .cat-line { margin-bottom: 17px; }
 
   dialog.modal { border: 1px solid var(--border); border-radius: 18px; }
-  dialog.modal::backdrop { background: rgba(35, 28, 35, .38); backdrop-filter: blur(3px); }
+  dialog.modal::backdrop { background: var(--overlay); backdrop-filter: blur(3px); }
   .modal-head { padding: 24px 24px 0; }
   .modal-head h3 { font-size: 1.15rem; letter-spacing: -.025em; }
   .modal-body { padding: 18px 24px 6px; gap: 16px; }
@@ -541,7 +547,7 @@
     .app { grid-template-columns: 1fr; }
     .sidebar { width: min(300px, calc(100vw - 42px)); padding: 24px 16px 18px; }
     .main { padding: 26px 22px 60px; }
-    .topbar { padding: 12px 18px; border-bottom-color: var(--border); box-shadow: 0 3px 12px rgba(40, 31, 39, .035); }
+    .topbar { padding: 12px 18px; border-bottom-color: var(--border); box-shadow: 0 3px 12px rgba(28, 62, 43, .05); }
   }
   @media (max-width: 640px) {
     .main { padding: 22px 16px 52px; }
@@ -573,12 +579,109 @@
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   }
+
+  /* ============ Focused dashboard and assistant portal ============ */
+  .dashboard-layout { gap: 16px; }
+  .dashboard-overview-grid {
+    display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(270px, .9fr);
+    gap: 16px; align-items: start;
+  }
+  .dashboard-overview-grid > .card { padding: 20px; }
+  .dashboard-budget-card .dashboard-budget-empty { padding: 14px 12px; line-height: 1.4; }
+  .dashboard-budget-card { border-color: var(--brand-emerald-soft); background: var(--surface); box-shadow: var(--shadow); }
+  .dashboard-budget-card .card-head { margin-bottom: 12px; }
+  .dashboard-budget-card .card-head h2 { font-size: 1.02rem; }
+  .dashboard-budget-card .budget-progress-layout {
+    grid-template-columns: minmax(110px, .75fr) minmax(0, 1.25fr); gap: 14px;
+  }
+  .dashboard-budget-card .budget-donut { width: min(100%, 150px); }
+  .dashboard-budget-card .budget-progress-values { gap: 8px; }
+  .dashboard-budget-card .budget-progress-value { padding-bottom: 7px; }
+  .dashboard-budget-card .budget-donut-progress,
+  .dashboard-budget-card .budget-legend-dot { stroke: var(--accent); background: var(--accent); }
+  .dashboard-budget-card .budget-legend-dot.remaining { background: var(--border-strong); }
+  .dashboard-layout .btn.primary { border-color: var(--brand-emerald); background: var(--brand-emerald); color: #fff; }
+  .dashboard-layout .btn.primary:hover { border-color: var(--brand-emerald-hover); background: var(--brand-emerald-hover); }
+  .dashboard-mood-card {
+    border-color: var(--brand-blush-border);
+    background: linear-gradient(145deg, var(--brand-blush-soft), var(--surface) 78%);
+  }
+  .dashboard-mood-card .card-head { margin-bottom: 12px; }
+  .dashboard-mood-card .mood-state { display: grid; justify-items: start; gap: 12px; margin: 0; }
+  .dashboard-mood-status { margin: 0; color: var(--text-2); }
+  .dashboard-assistant-cta {
+    display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 18px;
+    min-width: 0; padding: 22px 24px; border: 1px solid var(--brand-emerald); border-radius: 17px;
+    background: var(--brand-emerald); color: #fff; text-decoration: none;
+    box-shadow: 0 8px 20px rgba(6, 78, 59, .14);
+    transition: transform .16s ease, box-shadow .16s ease;
+  }
+  .dashboard-assistant-cta:hover { color: #fff; transform: translateY(-2px); box-shadow: 0 12px 26px rgba(6, 78, 59, .2); }
+  .dashboard-assistant-cta:focus-visible { outline-color: var(--brand-blush); }
+  .dashboard-assistant-icon, .assistant-tool-icon {
+    display: grid; place-items: center; flex: 0 0 auto; border-radius: 13px;
+    background: var(--brand-blush-soft); color: var(--brand-blush);
+  }
+  .dashboard-assistant-icon { width: 52px; height: 52px; }
+  .dashboard-assistant-icon svg { width: 23px; height: 23px; }
+  .dashboard-assistant-copy { display: grid; gap: 3px; min-width: 0; }
+  .dashboard-assistant-eyebrow { color: var(--brand-blush); font-size: .72rem; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; }
+  .dashboard-assistant-copy strong { font-size: 1.25rem; letter-spacing: -.025em; }
+  .dashboard-assistant-copy > span:last-child { color: rgba(255, 255, 255, .84); font-size: .88rem; }
+  .dashboard-assistant-action {
+    padding: 10px 14px; border-radius: 10px; background: var(--brand-blush); color: var(--brand-emerald);
+    font-size: .86rem; font-weight: 700; white-space: nowrap;
+  }
+  .assistant-portal { gap: 16px; }
+  .assistant-portal .voice-card { border-color: var(--brand-emerald-soft); }
+  .assistant-portal .voice-card .voice-mark { background: var(--brand-blush-soft); color: var(--accent); }
+  .assistant-insights { padding: 20px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+  .assistant-insights h2 { font-size: 1.05rem; font-weight: 650; }
+  .assistant-insights > div:first-child .sub { margin-top: 3px; }
+  .assistant-tool-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+  .assistant-tool-link {
+    display: flex; align-items: center; gap: 11px; min-width: 0; padding: 12px;
+    border: 1px solid var(--border); border-radius: 12px; color: var(--text); text-decoration: none;
+    transition: border-color .15s ease, background .15s ease;
+  }
+  .assistant-tool-link:hover { border-color: var(--accent); background: var(--brand-blush-soft); }
+  .assistant-tool-icon { width: 36px; height: 36px; background: var(--accent-soft); color: var(--accent); }
+  .assistant-tool-icon svg { width: 18px; height: 18px; }
+  .assistant-tool-copy { display: grid; gap: 2px; min-width: 0; }
+  .assistant-tool-copy strong { font-size: .88rem; }
+  .assistant-tool-copy > span { color: var(--muted); font-size: .72rem; line-height: 1.35; }
+  @media (max-width: 700px) {
+    .dashboard-overview-grid { grid-template-columns: minmax(0, 1fr); }
+    .assistant-tool-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 480px) {
+    .dashboard-assistant-cta { grid-template-columns: 44px minmax(0, 1fr); gap: 12px; padding: 17px; }
+    .dashboard-assistant-icon { width: 44px; height: 44px; }
+    .dashboard-assistant-action { grid-column: 2; justify-self: start; padding: 8px 12px; }
+    .dashboard-overview-grid > .card { padding: 18px; }
+    .dashboard-budget-card .budget-progress-layout { grid-template-columns: minmax(90px, .7fr) minmax(0, 1.3fr); gap: 10px; }
+    .assistant-insights { padding: 17px; }
+    .assistant-tool-grid { gap: 8px; }
+    .assistant-tool-link { align-items: flex-start; flex-direction: column; padding: 10px; }
+  }
+  @media (max-width: 380px) {
+    .dashboard-budget-card .budget-progress-layout { grid-template-columns: 1fr; }
+    .dashboard-budget-card .budget-donut { width: 140px; }
+  }
+  .loans-subsection > .section-title { margin: 0; color: var(--accent); font-size: 1.12rem; }
+  .loan-outstanding-stat { border-color: var(--brand-emerald-soft); background: var(--brand-emerald-soft); }
+  .loan-outstanding-stat .stat-label { color: var(--accent); }
+  .loan-empty { padding: 22px 16px; border: 1px dashed var(--border-strong); border-radius: 12px; background: var(--brand-blush-soft); }
+  .loan-empty .btn { margin-top: 12px; border-color: var(--brand-emerald-soft); color: var(--accent); }
+  @media (max-width: 640px) {
+    .loan-empty { padding: 18px 12px; }
+  }
 </style>
 </head>
 <body>
 <div class="app">
   <aside class="sidebar" id="sidebar" aria-label="Main navigation">
-    <div class="brand"><span class="brand-mark">M</span><span>MyMoney</span></div>
+    <div class="brand"><svg class="brand-mark" viewBox="0 0 34 34" aria-hidden="true" focusable="false"><rect class="brand-mark-bg" x="1" y="1" width="32" height="32" rx="11"/><path class="brand-mark-glyph" d="M8 25V9l9 10 9-10v16"/></svg><span>MyMoney</span></div>
     <nav class="nav" id="nav"></nav>
     <div class="side-foot"><nav class="nav foot-nav" id="foot-nav" aria-label="More"></nav><button class="btn ghost sm" id="theme-toggle" type="button" style="width:100%;justify-content:flex-start"></button></div>
   </aside>
@@ -602,12 +705,12 @@
 let registeredPeople = [];
 const CATEGORIES = ["Transport", "Date", "Clothes", "Education", "Medicine", "Home", "Others", "Supplies", "Health", "Gift"];
 const CAT_COLORS = {
-  Transport: "#5b7cfa", Date: "#d6619a", Clothes: "#e0a23b", Shopping: "#3fae8c",
-  Education: "#4a9fd8", Medicine: "#dd6b5f", Home: "#8a74d6", Others: "#8b95a7",
-  Supplies: "#b7791f", Health: "#0f9d8a", Gift: "#c056a1"
+  Transport: "var(--chart-transport)", Date: "var(--chart-date)", Clothes: "var(--chart-clothes)", Shopping: "var(--chart-shopping)",
+  Education: "var(--chart-education)", Medicine: "var(--chart-medicine)", Home: "var(--chart-home)", Others: "var(--chart-others)",
+  Supplies: "var(--chart-supplies)", Health: "var(--chart-health)", Gift: "var(--chart-gift)"
 };
 const SRC = {
-  spending: { label: "Spending records", color: "#5b7cfa" }
+  spending: { label: "Spending records", color: "var(--chart-spending)" }
 };
 const SRC_NOTE = {
   spending: "Trends use your categorized Spending records."
@@ -859,7 +962,7 @@ function errorCard(msg, retry) {
 }
 function badge(text, tone) { return h("span", { class: "badge" + (tone ? " " + tone : ""), text: text }); }
 function dotEl(color) { return h("span", { class: "dot", style: "background:" + color }); }
-function catChip(c) { return h("span", { class: "cat" }, dotEl(CAT_COLORS[c] || "#8b95a7"), c); }
+function catChip(c) { return h("span", { class: "cat" }, dotEl(CAT_COLORS[c] || "var(--chart-neutral)"), c); }
 function iconBtn(label, cls, onclick) { return h("button", { type: "button", class: "btn sm " + (cls || ""), text: label, onclick: onclick }); }
 
 /* Who owes whom. Negative entries = you paid. Positive entries = they paid. */
@@ -918,11 +1021,14 @@ const NAV = [
   ["dashboard", "Dashboard", "dashboard"], ["people", "People", "person"],
   ["incoming", "Received", "incoming"], ["spending", "Spending", "spending"],
   ["savings", "Savings", "savings"], ["loans", "Loans", "loans"],
-  ["budgets", "Budget", "budgets"], ["prediction", "Prediction", "prediction"],
-  ["reports", "Report", "reports"], ["history", "Ledger History", "history"],
+  ["budgets", "Budgets", "budgets"], ["prediction", "Prediction", "prediction"],
+  ["reports", "Reports", "reports"], ["history", "Ledger", "history"],
   ["journal", "Mood & Journal", "history"]
 ];
-const NAV_MORE = [["backup", "Backup & Restore", "backup"], ["settings", "Settings", "settings"]];
+const NAV_MORE = [
+  ["assistant", "Tell MyMoney", "microphone"],
+  ["backup", "Backup & Restore", "backup"], ["settings", "Settings", "settings"]
+];
 
 function buildNav() {
   const mk = (it) => h("a", { href: "#/" + it[0], "data-id": it[0] }, icon(it[2]), it[1]);
@@ -1453,10 +1559,7 @@ function moodTrendChart(entries) {
   completed.forEach((entry, i) => {
     const row = moodNames.indexOf(entry.primary_mood);
     const x = xAt(i), y = T + row * rowH + rowH / 2;
-    const moodIndex = MOOD_CHOICES.findIndex(([name]) => name === entry.primary_mood);
-    const color = ["#9a7898", "#c48691", "#719386", "#8c8790", "#8f7899", "#a46c72",
-      "#8a88a5", "#a37d8a", "#b28aa0", "#bc8a7a", "#85879b", "#9a8070",
-      "#8b83a6", "#c08b78", "#85809b", "#ad7f91"][moodIndex];
+    const color = "var(--chart-mood)";
     const point = svg("circle", {
       cx: x.toFixed(1), cy: y.toFixed(1), r: "5",
       fill: color, stroke: "var(--surface)", "stroke-width": "2",
@@ -1567,47 +1670,39 @@ async function maybeShowDailyCheckin() {
 PAGES.dashboard = {
   title: "Dashboard", sub: "",
   async render(root) {
+    root.classList.add("dashboard-layout");
     const budgetDetail = h("div");
     const budgetPicker = h("select", { "aria-label": "Choose active budget" });
     const budgetCardEl = card({
       title: "Active budget",
-      sub: "Only personal Spending dated within the budget period counts.",
+      sub: "Your spending progress and remaining amount.",
       right: budgetPicker
     }, budgetDetail);
     budgetCardEl.classList.add("dashboard-budget-card");
     const moodStatus = h("p", { class: "sub" });
     const moodAction = h("button", { type: "button", class: "btn primary" });
-    const moodGraph = h("div");
     const moodCardEl = card({
       title: "Mood & journal",
-      sub: "A gentle look at your primary mood over recent days.",
-      right: h("a", { class: "btn sm", href: "#/journal", text: "View journal" })
-    }, h("div", { class: "mood-state" }, moodStatus, moodAction), moodGraph,
-    h("p", { class: "mood-chart-note", text: "Each dot marks a selected mood; this is not a score or diagnosis." }));
-    moodCardEl.classList.add("mood-card");
-    const peopleStats = h("div", { class: "stats" });
-    const peopleCard = card({ title: "People balances" }, peopleStats);
-    peopleCard.classList.add("dashboard-people-card");
-    const loanSummary = h("div", { class: "loan-summary" });
-    const loansCard = card({
-      title: "Loans overview",
-      right: h("a", { class: "btn sm", href: "#/loans", text: "View Loans" })
-    }, loanSummary);
-    loansCard.classList.add("dashboard-loans-card");
-    const voiceCardEl = card();
-    voiceCardEl.classList.add("voice-card");
-    voiceCardEl.append(h("div", { class: "card-head" },
-      h("div", { class: "voice-heading" },
-        h("span", { class: "voice-mark" }, icon("microphone")),
-        h("div", null,
-          h("h2", { text: "Tell MyMoney" }),
-          h("p", { class: "sub", text: "Speak naturally. Review every proposed transaction before saving." })))));
+      sub: "A quick check-in and space to reflect.",
+      right: h("a", { class: "btn sm", href: "#/journal", text: "Open journal" })
+    }, h("div", { class: "mood-state" }, moodStatus, moodAction));
+    moodCardEl.classList.add("dashboard-mood-card", "mood-card");
+    const assistantLink = h("a", {
+      class: "dashboard-assistant-cta",
+      href: "#/assistant",
+      "aria-label": "Open the Tell MyMoney assistant"
+    },
+      h("span", { class: "dashboard-assistant-icon" }, icon("microphone")),
+      h("span", { class: "dashboard-assistant-copy" },
+        h("span", { class: "dashboard-assistant-eyebrow", text: "Your money assistant" }),
+        h("strong", { text: "Tell MyMoney" }),
+        h("span", { text: "Review transactions and explore your money insights in one place." })),
+      h("span", { class: "dashboard-assistant-action", text: "Open assistant" }));
     let activeBudgets = [];
     let selectedBudgetId = null;
     let journalData = null;
 
-    async function refreshMood() {
-      journalData = await API.get("/api/journal");
+    function updateMood() {
       const current = journalData.today.entry;
       if (current && !current.skipped) {
         const mood = MOOD_CHOICES.find(([name]) => name === current.primary_mood);
@@ -1623,7 +1718,11 @@ PAGES.dashboard = {
         moodAction.textContent = "Check in today";
         moodAction.onclick = () => openMoodEditor(journalData.today.date, null, { allowSkip: true, onSaved: refreshMood });
       }
-      moodGraph.replaceChildren(moodTrendChart(journalData.entries));
+    }
+
+    async function refreshMood() {
+      journalData = await API.get("/api/journal");
+      updateMood();
     }
     refreshDashboardMood = refreshMood;
 
@@ -1635,7 +1734,11 @@ PAGES.dashboard = {
     function drawBudget() {
       const selected = activeBudgets.find((b) => b.id === selectedBudgetId);
       if (!activeBudgets.length) {
-        const empty = emptyBox("No active budget", "Create a budget that includes today to see your progress here.");
+        const empty = emptyBox(
+          "No active budget",
+          "Create a budget that includes today to see your progress here.",
+          h("a", { class: "btn sm", href: "#/budgets", text: "Create a budget", style: "display:inline-flex;margin-top:10px" })
+        );
         empty.classList.add("dashboard-budget-empty");
         budgetDetail.replaceChildren(empty);
         budgetPicker.replaceChildren();
@@ -1677,8 +1780,8 @@ PAGES.dashboard = {
     }
 
     async function refreshDashboard() {
-      const [peopleData, budgetData, loanData, currentJournalData] = await Promise.all([
-        API.get("/api/people"), API.get("/api/budgets"), API.get("/api/loans"), API.get("/api/journal")
+      const [peopleData, budgetData, currentJournalData] = await Promise.all([
+        API.get("/api/people"), API.get("/api/budgets"), API.get("/api/journal")
       ]);
       journalData = currentJournalData;
       registeredPeople = peopleData.people;
@@ -1689,86 +1792,67 @@ PAGES.dashboard = {
         selectedBudgetId = activeBudgets.length ? activeBudgets[0].id : null;
       }
       drawBudget();
-      peopleStats.replaceChildren(...registeredPeople.map((p) => statLink(
-        p.name + " balance",
-        signed(p.net),
-        p.entries + " transaction" + (p.entries === 1 ? "" : "s"),
-        "#/person/" + encodeURIComponent(p.name))));
-      const currentMood = journalData.today.entry;
-      if (currentMood && !currentMood.skipped) {
-        const mood = MOOD_CHOICES.find(([name]) => name === currentMood.primary_mood);
-        moodStatus.textContent = "Today: " + (mood ? mood[1] + " " : "") + currentMood.primary_mood;
-        moodAction.textContent = "Edit today's entry";
-        moodAction.onclick = () => openMoodEditor(journalData.today.date, currentMood, { onSaved: refreshMood });
-      } else if (journalData.today.skipped) {
-        moodStatus.textContent = "Today's check-in is waiting whenever you're ready.";
-        moodAction.textContent = "Complete today's check-in";
-        moodAction.onclick = () => openMoodEditor(journalData.today.date, null, { allowSkip: true, onSaved: refreshMood });
-      } else {
-        moodStatus.textContent = "Take a small moment to check in with yourself.";
-        moodAction.textContent = "Check in today";
-        moodAction.onclick = () => openMoodEditor(journalData.today.date, null, { allowSkip: true, onSaved: refreshMood });
-      }
-      moodGraph.replaceChildren(moodTrendChart(journalData.entries));
-      loanSummary.replaceChildren(
-        ...[
-          {
-            title: "Borrowed",
-            totalLabel: "Total borrowed",
-            repaidLabel: "Total repaid",
-            outstandingLabel: "Still owed",
-            values: loanData.borrowed,
-            total: loanData.borrowed.total_borrowed,
-            repaid: loanData.borrowed.total_repaid
-          },
-          {
-            title: "Lent",
-            totalLabel: "Total lent",
-            repaidLabel: "Total returned",
-            outstandingLabel: "Still to be returned",
-            values: loanData.lent,
-            total: loanData.lent.total_lent,
-            repaid: loanData.lent.total_returned
-          }
-        ].map((group) => {
-          const openLoans = group.values.loans.filter((loan) => loan.outstanding > 0);
-          return h("section", { class: "loan-summary-group" },
-            h("h3", { class: "section-title", text: group.title }),
-            h("div", { class: "loan-summary-total" },
-              h("span", { class: "stat-label", text: group.totalLabel }),
-              h("strong", { class: "num", text: money(group.total) })),
-            h("div", { class: "loan-summary-total" },
-              h("span", { class: "stat-label", text: group.repaidLabel }),
-              h("strong", { class: "num", text: money(group.repaid) })),
-            h("div", { class: "loan-summary-total" },
-              h("span", { class: "stat-label", text: group.outstandingLabel }),
-              h("strong", { class: "num", text: money(group.values.outstanding) })),
-            openLoans.length
-              ? h("ul", { class: "loan-summary-list" }, openLoans.map((loan) =>
-                  h("li", null,
-                    h("span", { text: loan.lender }),
-                    h("strong", { class: "num", text: money(loan.outstanding) }))))
-              : h("p", { class: "sub", text: "No outstanding " + group.title.toLowerCase() + " balances." }));
-        }));
-
+      updateMood();
     }
 
-    const categoryTiles = h("div", { class: "category-options dashboard-category-tiles" },
-      ...CATEGORIES.map((category) => h("button", {
-        type: "button",
-        class: "feature category-option",
-        onclick: () => openDashboardSpending(category, refreshDashboard)
-      }, h("span", { class: "fi" }, icon("spending")), category)));
+    const overview = h("div", { class: "dashboard-overview-grid" }, budgetCardEl, moodCardEl);
     root.append(
-      h("div", { class: "cols-2 mood-dashboard-row" }, budgetCardEl, moodCardEl),
-      voiceCardEl,
-      h("section", null,
-        h("h2", { class: "section-title", text: "Add Spending · Choose a category" }),
-        categoryTiles),
-      peopleCard,
-      loansCard);
-    setupVoiceEntry(voiceCardEl, refreshDashboard);
+      overview,
+      assistantLink);
     await refreshDashboard();
+  }
+};
+
+PAGES.assistant = {
+  title: "Tell MyMoney",
+  sub: "Review transactions and explore focused views of your finances.",
+  async render(root) {
+    root.classList.add("assistant-portal");
+    const voiceCardEl = card();
+    voiceCardEl.classList.add("voice-card");
+    voiceCardEl.append(h("div", { class: "card-head" },
+      h("div", { class: "voice-heading" },
+        h("span", { class: "voice-mark" }, icon("microphone")),
+        h("div", null,
+          h("h2", { text: "Review a transaction" }),
+          h("p", { class: "sub", text: "Speak naturally or type a transcript. Nothing is saved before you confirm." })))));
+    const insightLinks = h("div", { class: "assistant-tool-grid" },
+      h("a", { class: "assistant-tool-link", href: "#/budgets" },
+        h("span", { class: "assistant-tool-icon" }, icon("budgets")),
+        h("span", { class: "assistant-tool-copy" },
+          h("strong", { text: "Budget" }),
+          h("span", { text: "Manage limits and remaining amounts" }))),
+      h("a", { class: "assistant-tool-link", href: "#/prediction" },
+        h("span", { class: "assistant-tool-icon" }, icon("prediction")),
+        h("span", { class: "assistant-tool-copy" },
+          h("strong", { text: "Predictions" }),
+          h("span", { text: "Review budget forecasts and suggestions" }))),
+      h("a", { class: "assistant-tool-link", href: "#/spending" },
+        h("span", { class: "assistant-tool-icon" }, icon("spending")),
+        h("span", { class: "assistant-tool-copy" },
+          h("strong", { text: "Spending" }),
+          h("span", { text: "Explore and manage spending records" }))),
+      h("a", { class: "assistant-tool-link", href: "#/reports" },
+        h("span", { class: "assistant-tool-icon" }, icon("reports")),
+        h("span", { class: "assistant-tool-copy" },
+          h("strong", { text: "Reports" }),
+          h("span", { text: "View summaries and charts" }))));
+    const insightSection = h("section", { class: "assistant-insights" },
+      h("div", null,
+        h("h2", { text: "Explore your money" }),
+        h("p", { class: "sub", text: "Open a focused view for budgets, predictions, spending, or reports." })),
+      insightLinks);
+
+    async function refreshAssistantPeople() {
+      const peopleData = await API.get("/api/people");
+      registeredPeople = peopleData.people;
+      buildNav();
+      markNav("assistant");
+    }
+
+    root.append(voiceCardEl, insightSection);
+    await refreshAssistantPeople();
+    setupVoiceEntry(voiceCardEl, refreshAssistantPeople);
   }
 };
 
@@ -2545,12 +2629,29 @@ PAGES.loans = {
       const summary = data[group.kind];
       const total = group.kind === "borrowed" ? summary.total_borrowed : summary.total_lent;
       const repaid = group.kind === "borrowed" ? summary.total_repaid : summary.total_returned;
+      const outstandingStat = stat(
+        group.outstandingLabel,
+        money(summary.outstanding),
+        group.kind === "borrowed" ? "Amount still owed" : "Amount still to receive"
+      );
+      outstandingStat.classList.add("loan-outstanding-stat");
       group.stats.replaceChildren(
         stat(group.kind === "borrowed" ? "Total borrowed" : "Total lent", money(total), "All recorded records"),
         stat(group.repaidLabel, money(repaid), "Recorded " + (group.kind === "borrowed" ? "repayments" : "returns")),
-        stat(group.outstandingLabel, money(summary.outstanding), group.kind === "borrowed" ? "Amount still owed" : "Amount still to receive"));
+        outstandingStat);
       if (!summary.loans.length) {
-        group.list.replaceChildren(emptyBox("No " + group.title.toLowerCase() + " records", "Record money " + (group.kind === "borrowed" ? "you borrowed." : "you lent.")));
+        const empty = emptyBox(
+          "No " + group.title.toLowerCase() + " records",
+          "Record money " + (group.kind === "borrowed" ? "you borrowed." : "you lent."),
+          h("button", {
+            type: "button",
+            class: "btn sm",
+            text: "Add " + group.title.toLowerCase() + " loan",
+            onclick: () => group.person.focus()
+          })
+        );
+        empty.classList.add("loan-empty");
+        group.list.replaceChildren(empty);
         return;
       }
       group.list.replaceChildren(h("div", { class: "bd-grid" }, summary.loans.map((loan) => {
@@ -2596,7 +2697,7 @@ PAGES.loans = {
 
     for (const group of Object.values(groups)) {
       root.append(
-        h("section", { class: "loans-subsection" },
+        h("section", { class: "loans-subsection loans-" + group.kind },
           h("h2", { class: "section-title", text: group.title }),
           card({ title: group.action }, group.form),
           group.stats,
@@ -2862,7 +2963,7 @@ function reportNodes(r, periodSpending) {
     else if (c.diff < 0) { cls = "pos"; txt = "\u25BC " + money(Math.abs(c.diff)); }
     catCard.append(h("div", { class: "cat-line" },
       h("div", { class: "cat-line-top" }, catChip(c.category), h("span", { class: "num", text: money(c.amount) + " \u00B7 " + c.share + "%" })),
-      h("div", { class: "share-bar" }, h("div", { style: "width:" + c.share + "%;background:" + (CAT_COLORS[c.category] || "#8b95a7") })),
+      h("div", { class: "share-bar" }, h("div", { style: "width:" + c.share + "%;background:" + (CAT_COLORS[c.category] || "var(--chart-neutral)") })),
       h("div", { class: "sub " + cls, text: txt + " vs " + prevWord })));
   }
   if (s.categories.length) catCard.append(h("p", { class: "sub", style: "margin-top:14px", text: "\u25B2 more than the " + prevWord + ", \u25BC less." }));
@@ -2946,7 +3047,7 @@ function doughnut(cats, total) {
   let used = 0;
   for (const c of cats) {
     const len = C * c.amount / total;
-    root.append(withTip(svg("circle", { cx: 100, cy: 100, r: R, fill: "none", stroke: CAT_COLORS[c.category] || "#8b95a7", "stroke-width": 24, "stroke-dasharray": len.toFixed(2) + " " + (C - len).toFixed(2), "stroke-dashoffset": (-used).toFixed(2), transform: "rotate(-90 100 100)" }), c.category + ": " + money(c.amount) + " (" + c.share + "%)"));
+    root.append(withTip(svg("circle", { cx: 100, cy: 100, r: R, fill: "none", stroke: CAT_COLORS[c.category] || "var(--chart-neutral)", "stroke-width": 24, "stroke-dasharray": len.toFixed(2) + " " + (C - len).toFixed(2), "stroke-dashoffset": (-used).toFixed(2), transform: "rotate(-90 100 100)" }), c.category + ": " + money(c.amount) + " (" + c.share + "%)"));
     used += len;
   }
   root.append(svg("text", { x: 100, y: 102, "text-anchor": "middle", class: "ch-center" }, money(total)));
