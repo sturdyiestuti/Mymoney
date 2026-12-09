@@ -91,6 +91,7 @@ async def login_user(
             User.hashed_password,
             User.is_verified,
             User.is_active,
+            User.is_demo,
         ).where(identity_filter)
     )
     account = result.one_or_none()
@@ -100,13 +101,13 @@ async def login_user(
         await asyncio.to_thread(hash_password, payload.password)
         raise LoginRejectedError("Invalid username/email or password.")
 
-    user_id, username, email, password_hash, is_verified, is_active = account
+    user_id, username, email, password_hash, is_verified, is_active, is_demo = account
     password_matches = await asyncio.to_thread(
         verify_password,
         payload.password,
         password_hash,
     )
-    if not password_matches or not is_verified or not is_active:
+    if not password_matches or not is_verified or not is_active or is_demo:
         raise LoginRejectedError("Invalid username/email or password.")
 
     now = _utc_now()
@@ -126,6 +127,7 @@ async def login_user(
             or locked_user.hashed_password != password_hash
             or not locked_user.is_verified
             or not locked_user.is_active
+            or locked_user.is_demo
         ):
             raise LoginRejectedError("Invalid username/email or password.")
 
@@ -217,7 +219,12 @@ async def validate_session(
                 user = await session.scalar(
                     select(User).where(User.id == stored_session.user_id).with_for_update()
                 )
-                if user is None or not user.is_active or not user.is_verified:
+                if (
+                    user is None
+                    or not user.is_active
+                    or not user.is_verified
+                    or user.is_demo
+                ):
                     stored_session.revoked_at = now
                 else:
                     stored_session.last_active_at = now

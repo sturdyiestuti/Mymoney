@@ -7,8 +7,9 @@ const moduleUrl = (name) => new URL(name, moduleBaseUrl).href;
 Promise.all([
   import(moduleUrl("api.js")),
   import(moduleUrl("shared.js")),
-  import(moduleUrl("state.js"))
-]).then(([apiModule, sharedModule, stateModule]) => {
+  import(moduleUrl("state.js")),
+  import(moduleUrl("statement-import.js"))
+]).then(([apiModule, sharedModule, stateModule, statementModule]) => {
   const { API } = apiModule;
   const {
     CATEGORIES, CAT_COLORS, SRC, SRC_NOTE, MONTHS, money, signed, sumBy,
@@ -19,11 +20,15 @@ Promise.all([
     statusTone, cap, progress, budgetCard, activeBudgetsSoonest
   } = sharedModule;
   const { state } = stateModule;
+  const MODULAR_WORKSPACE = document.body.classList.contains("workspace-app");
+  const { registerStatementImporter } = statementModule;
 /* =====================================================================
    Router, navigation, theme
    ===================================================================== */
 const PAGES = {};
   let authenticated = false;
+let demoSession = false;
+if (MODULAR_WORKSPACE) registerStatementImporter(PAGES, API, sharedModule);
 const NAV = [
   ["dashboard", "Dashboard", "dashboard"], ["people", "People", "person"],
   ["incoming", "Received", "incoming"], ["spending", "Spending", "spending"],
@@ -32,6 +37,7 @@ const NAV = [
   ["reports", "Reports", "reports"], ["history", "Ledger", "history"],
   ["journal", "Mood & Journal", "history"]
 ];
+if (MODULAR_WORKSPACE) NAV.push(["statement-import", "PDF Statement Import", "backup"]);
 const NAV_MORE = [
   ["assistant", "Tell MyMoney", "microphone"],
   ["backup", "Backup & Restore", "backup"], ["settings", "Settings", "settings"]
@@ -116,6 +122,10 @@ function updateThemeBtn() {
 }
 
 function renderLogin(configured, message) {
+  if (MODULAR_WORKSPACE) {
+    window.location.assign("/login");
+    return;
+  }
   authenticated = false;
   document.body.classList.remove("nav-open");
   document.body.classList.add("auth-required");
@@ -897,7 +907,14 @@ PAGES.assistant = {
 
     root.append(voiceCardEl, insightSection);
     await refreshAssistantPeople();
-    setupVoiceEntry(voiceCardEl, refreshAssistantPeople);
+    if (MODULAR_WORKSPACE) {
+      voiceCardEl.append(h("p", {
+        class: "alert notice",
+        text: "Voice transaction parsing is not available in the modular backend yet. No transcript is sent or saved."
+      }));
+    } else {
+      setupVoiceEntry(voiceCardEl, refreshAssistantPeople);
+    }
   }
 };
 
@@ -1027,9 +1044,10 @@ PAGES.people = {
       const action = iconBtn(archived ? "Restore" : "Archive", archived ? "" : "danger", () => {
         const actionName = archived ? "restore" : "archive";
         const update = async () => {
-          const result = await API.post(
-            "/api/people/" + encodeURIComponent(p.name) + "/" + actionName,
-            {});
+          const route = MODULAR_WORKSPACE
+            ? "/api/people/" + p.id + "/" + actionName
+            : "/api/people/" + encodeURIComponent(p.name) + "/" + actionName;
+          const result = await API.post(route, {});
           draw(result);
           toast(archived ? "Person restored" : "Person archived");
         };
@@ -1111,7 +1129,14 @@ PAGES.history = {
 PAGES.person = {
   title: "Person",
   async render(root, personName) {
-      const p = personName;
+      const person = state.registeredPeople.find((entry) =>
+        entry.name.toLowerCase() === String(personName || "").toLowerCase());
+      if (!person) throw new Error("Choose a person from the People list.");
+      const p = person.name;
+      const personId = person.id;
+      const ledgerUrl = MODULAR_WORKSPACE
+        ? "/api/people/" + personId + "/entries"
+        : "/api/" + encodeURIComponent(p);
       const netCard = card();
       const histBody = h("div");
       const amt = h("input", { type: "text", placeholder: "+300 (they paid) or -300 (I paid)", autocomplete: "off", "aria-label": "Amount" });
@@ -1125,7 +1150,7 @@ PAGES.person = {
         const n = parseSigned(amt.value);
         if (n === null) { err.textContent = "Enter a number like +300 or -300."; return; }
         try {
-          draw(await API.post("/api/" + encodeURIComponent(p), { amount: n, description: description.value }));
+          draw(await API.post(ledgerUrl, { amount: n, description: description.value }));
           amt.value = ""; description.value = ""; amt.focus();
           toast("Added");
         } catch (ex) { err.textContent = ex.message; }
@@ -1137,13 +1162,13 @@ PAGES.person = {
         openModal({ title: "Edit entry", body: h("div", { class: "spending-entry-form" }, field("Amount · positive: they paid, negative: I paid", a), field("Description · optional", d)), confirmText: "Save changes", onConfirm: async () => {
           const n = parseSigned(a.value);
           if (n === null) throw new Error("Enter a number like +300 or -300.");
-          draw(await API.put("/api/" + encodeURIComponent(p) + "/" + t.id, { amount: n, description: d.value }));
+          draw(await API.put(ledgerUrl + "/" + t.id, { amount: n, description: d.value }));
           toast("Entry updated");
         } });
       }
       function deleteEntry(t) {
         confirmDialog("Delete this entry?", signed(t.amount) + " · " + fmtDateTime(t.created_at), "Delete", async () => {
-          draw(await API.del("/api/" + encodeURIComponent(p) + "/" + t.id));
+          draw(await API.del(ledgerUrl + "/" + t.id));
           toast("Entry deleted");
         });
       }
@@ -1162,8 +1187,7 @@ PAGES.person = {
       }
 
       root.append(netCard, card({ title: "Add transaction" }, form), card({ title: "History" }, histBody));
-      if (!p) throw new Error("Choose a person from the People list.");
-      draw(await API.get("/api/" + encodeURIComponent(p)));
+      draw(await API.get(ledgerUrl));
   }
 };
 
@@ -1188,7 +1212,7 @@ PAGES.incoming = {
       if (!a) { err.textContent = "Enter a whole amount above 0, like 500."; return; }
       if (!date.value) { err.textContent = "Choose a date."; return; }
       try {
-        draw(await API.post("/api/incoming", { amount: a, date: date.value, description: description.value }));
+        draw(await API.post(MODULAR_WORKSPACE ? "/api/received" : "/api/incoming", { amount: a, date: date.value, description: description.value }));
         amt.value = ""; description.value = ""; amt.focus(); toast("Received entry added");
       } catch (ex) { err.textContent = ex.message; }
     });
@@ -1201,13 +1225,13 @@ PAGES.incoming = {
         const n = parseAmount(a.value);
         if (!n) throw new Error("Enter a whole amount above 0.");
         if (!d.value) throw new Error("Choose a date.");
-        draw(await API.put("/api/incoming/" + t.id, { amount: n, date: d.value, description: description.value }));
+        draw(await API.put((MODULAR_WORKSPACE ? "/api/received/" : "/api/incoming/") + t.id, { amount: n, date: d.value, description: description.value }));
         toast("Received entry updated");
       } });
     }
     function del(t) {
       confirmDialog("Delete this entry?", "+" + money(t.amount) + " on " + fmtDate(t.date), "Delete", async () => {
-        draw(await API.del("/api/incoming/" + t.id));
+        draw(await API.del((MODULAR_WORKSPACE ? "/api/received/" : "/api/incoming/") + t.id));
         toast("Entry deleted");
       });
     }
@@ -1224,7 +1248,7 @@ PAGES.incoming = {
           h("td", null, h("div", { class: "actions" }, iconBtn("Edit", "", () => edit(t)), iconBtn("Delete", "danger", () => del(t))))))));
     }
     root.append(stats, card({ title: "Add received money" }, form), card({ title: "Received history", sub: "Newest first." }, body));
-    draw(await API.get("/api/incoming"));
+    draw(await API.get(MODULAR_WORKSPACE ? "/api/received" : "/api/incoming"));
   }
 };
 
@@ -1343,7 +1367,10 @@ PAGES.spending = {
 
     async function refresh() {
       const my = ++tk;
-      const params = new URLSearchParams({ q: spState.q, category: spState.cat });
+      const params = new URLSearchParams(
+        MODULAR_WORKSPACE
+          ? { query: spState.q, category: spState.cat }
+          : { q: spState.q, category: spState.cat });
       const d = await API.get("/api/spending?" + params.toString());
       if (my === tk) draw(d);
     }
@@ -1953,8 +1980,10 @@ async function drawSummary(root) {
   prev.addEventListener("click", () => { rp.offset -= 1; load(); });
   next.addEventListener("click", () => { if (rp.offset < 0) { rp.offset += 1; load(); } });
   root.append(card(null,
-    h("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap" },
-      periodSeg, h("div", { style: "display:flex;align-items:center;gap:12px" }, prev, h("div", { style: "text-align:center;min-width:150px" }, label, dates), next))),
+    h("div", { class: "report-period-controls", style: "display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap" },
+      periodSeg,
+      h("div", { class: "report-period-nav", style: "display:flex;align-items:center;gap:12px" },
+        prev, h("div", { class: "report-period-label", style: "text-align:center;min-width:150px" }, label, dates), next))),
     resultBox);
 
   let my = 0;
@@ -2204,9 +2233,96 @@ function downloadFile(url) {
   document.body.append(a); a.click(); a.remove();
 }
 
+async function renderModularBackup(root) {
+  const fileIn = h("input", {
+    type: "file",
+    accept: ".json,application/json",
+    "aria-label": "Personal backup file"
+  });
+  const error = h("p", { class: "form-error", role: "alert" });
+  const previewBox = h("div");
+  let backupPayload = null;
+  let preview = null;
+
+  function summarizeCounts(counts) {
+    return Object.entries(counts || {})
+      .map(([name, count]) => name.replaceAll("_", " ") + ": " + count)
+      .join(" · ") || "No records";
+  }
+
+  const exportButton = h("button", {
+    type: "button",
+    class: "btn primary",
+    text: "Download personal backup",
+    onclick: () => downloadFile("/api/backup/export")
+  });
+  const previewButton = h("button", {
+    type: "button",
+    class: "btn primary",
+    text: "Check backup file"
+  });
+  previewButton.addEventListener("click", async () => {
+    error.textContent = "";
+    previewBox.replaceChildren();
+    const file = fileIn.files[0];
+    if (!file) { error.textContent = "Choose a backup file first."; return; }
+    if (file.size > 5 * 1024 * 1024) {
+      error.textContent = "Backup file exceeds the 5 MiB limit.";
+      return;
+    }
+    try {
+      backupPayload = JSON.parse(await file.text());
+      preview = await API.post("/api/backup/preview", backupPayload);
+      previewBox.replaceChildren(
+        h("p", { class: "sub", text: "Backup created: " + fmtDateTime(preview.exported_at) }),
+        h("p", { class: "sub", text: "Records in file · " + summarizeCounts(preview.records) }),
+        h("p", { class: "sub", text: "Already present · " + summarizeCounts(preview.already_present) }),
+        h("p", { class: "sub", text: "Will be added · " + summarizeCounts(preview.will_restore) }),
+        h("p", { class: "alert notice", text: "Restore is additive. Existing records are not replaced or deleted." }),
+        h("button", {
+          type: "button",
+          class: "btn danger",
+          text: "Confirm and restore",
+          onclick: () => confirmDialog(
+            "Add records from this backup?",
+            "This adds the listed missing records to your account. Existing records are not deleted or replaced.",
+            preview.confirmation_phrase,
+            async () => {
+              const result = await API.post(
+                "/api/backup/restore",
+                backupPayload,
+                { "X-Backup-Confirmation": preview.confirmation_phrase });
+              toast("Backup restore completed · " + result.total_restored + " records added");
+              previewBox.replaceChildren();
+              fileIn.value = "";
+              backupPayload = null;
+              preview = null;
+            })
+        }));
+    } catch (exception) {
+      error.textContent = exception instanceof SyntaxError
+        ? "That file is not valid JSON."
+        : exception.message;
+      backupPayload = null;
+      preview = null;
+    }
+  });
+
+  root.append(
+    h("div", { class: "cols-2" },
+      card({ title: "Create a backup", sub: "Downloads an account-owned JSON backup." }, exportButton),
+      card({ title: "Restore from a file", sub: "Review the additive restore preview before confirming." },
+        fileIn, h("div", { style: "margin-top:12px" }, previewButton), error)),
+    card({ title: "Restore preview" }, previewBox));
+}
+
 PAGES.backup = {
   title: "Backup & Restore", sub: "Keep a copy of all your data, or go back to an earlier copy.",
   async render(root) {
+    if (MODULAR_WORKSPACE) {
+      await renderModularBackup(root);
+      return;
+    }
     const listBox = h("div");
     const err1 = h("p", { class: "form-error", role: "alert" });
     const err2 = h("p", { class: "form-error", role: "alert" });
@@ -2287,18 +2403,43 @@ PAGES.settings = {
       try {
         await API.post("/api/auth/logout", {});
         API.setCsrfToken("");
-        renderLogin(true, "You have signed out.");
+        if (MODULAR_WORKSPACE) window.location.assign("/");
+        else renderLogin(true, "You have signed out.");
       } catch (e) {
         toast(e.message, "err");
         signOut.disabled = false;
       }
     });
+    const resetDemo = h("button", {
+      class: "btn",
+      type: "button",
+      text: "Reset fictional demo data",
+      hidden: !demoSession,
+      onclick: async () => {
+        resetDemo.disabled = true;
+        try {
+          await API.post("/api/demo/reset", {});
+          toast("Demo data reset");
+          await show();
+        } catch (e) {
+          toast(e.message, "err");
+        } finally {
+          resetDemo.disabled = false;
+        }
+      }
+    });
     root.append(
       card({ title: "Appearance", sub: "Saved in this browser. \u201CSystem\u201D follows your device." }, themeSeg),
-      card({ title: "Owner session", sub: "This single-owner app protects its API with a signed, expiring session." },
-        signOut),
+      card({
+        title: MODULAR_WORKSPACE ? (demoSession ? "Demo workspace" : "Account session") : "Owner session",
+        sub: MODULAR_WORKSPACE
+          ? (demoSession ? "Fictional data is isolated and expires after 24 hours of inactivity." : "Your account session is private and can be revoked by signing out.")
+          : "This single-owner app protects its API with a signed, expiring session."
+      }, resetDemo, signOut),
       card({ title: "Your data" },
-        h("p", { class: "hero-note", text: "All data is stored in mymoney.db next to app.py. Use Backup & Restore to keep copies." }),
+        h("p", { class: "hero-note", text: MODULAR_WORKSPACE
+          ? (demoSession ? "This workspace contains fictional sample records only." : "Your finance records are scoped to your signed-in account.")
+          : "All data is stored in mymoney.db next to app.py. Use Backup & Restore to keep copies." }),
         h("a", { href: "#/backup", text: "Open Backup & Restore", style: "display:inline-block;margin-top:10px" })));
   }
 };
@@ -2315,9 +2456,25 @@ if (window.matchMedia) {
   const mq = window.matchMedia("(prefers-color-scheme: dark)");
   if (mq.addEventListener) mq.addEventListener("change", updateThemeBtn);
 }
-API.setUnauthorizedHandler(() => renderLogin(true, "Your session expired. Sign in again."));
+API.setUnauthorizedHandler(() => {
+  if (MODULAR_WORKSPACE) window.location.assign(demoSession ? "/" : "/login");
+  else renderLogin(true, "Your session expired. Sign in again.");
+});
 async function startApp() {
   try {
+    if (MODULAR_WORKSPACE) {
+      const csrf = await API.get("/api/auth/csrf");
+      API.setCsrfToken(csrf.csrf_token);
+      const user = await API.get("/api/auth/me");
+      demoSession = Boolean(user.is_demo);
+      const peopleData = await API.get("/api/people");
+      state.registeredPeople = peopleData.people;
+      authenticated = true;
+      document.body.classList.remove("auth-required");
+      buildNav();
+      await show();
+      return;
+    }
     const session = await API.get("/api/auth/session");
     if (!session.authenticated) {
       API.setCsrfToken("");
@@ -2331,6 +2488,10 @@ async function startApp() {
     buildNav();
     await show();
   } catch (e) {
+    if (MODULAR_WORKSPACE && e.status === 401) {
+      window.location.assign("/");
+      return;
+    }
     $("view").replaceChildren(errorCard(e.message, startApp));
   }
 }

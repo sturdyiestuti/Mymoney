@@ -14,6 +14,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 import pytest_asyncio
+from fastapi import HTTPException
 from sqlalchemy import delete, func, select, text
 
 from backend.app.core.config import settings
@@ -25,6 +26,7 @@ from backend.app.core.security import (
 )
 from backend.app.main import app
 from backend.app.models import (
+    DemoWorkspace,
     PeopleLedgerEntry,
     Person,
     Spending,
@@ -35,6 +37,7 @@ from backend.app.schemas.auth import UserSafeDetails
 from backend.app.schemas.backup import PersonalBackup
 from backend.app.services.finance import create_default_people, synchronize_people_spending
 from backend.app.services.backup import seal_personal_backup
+from backend.app.services.demo import create_demo_workspace, cleanup_expired_demo_workspaces
 
 pytestmark = pytest.mark.skipif(
     os.environ.get("MYMONEY_RUN_PG_INTEGRATION") != "1",
@@ -42,6 +45,43 @@ pytestmark = pytest.mark.skipif(
 )
 
 CSRF_SECRET = "stage3a-test-csrf-secret-with-at-least-32-bytes"
+
+
+def _synthetic_statement_pdf() -> bytes:
+    content = b"BT /F1 12 Tf 72 720 Td (2026-12-01 Grocery Market 50 DEBIT) Tj ET"
+    stream = (
+        b"<< /Length "
+        + str(len(content)).encode("ascii")
+        + b" >>\nstream\n"
+        + content
+        + b"\nendstream"
+    )
+    objects = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
+        b"/Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        stream,
+    ]
+
+    pdf = bytearray(b"%PDF-1.4\n")
+    offsets = []
+    for object_number, body in enumerate(objects, start=1):
+        offsets.append(len(pdf))
+        pdf.extend(f"{object_number} 0 obj\n".encode("ascii"))
+        pdf.extend(body + b"\nendobj\n")
+
+    xref_offset = len(pdf)
+    pdf.extend(b"xref\n0 6\n0000000000 65535 f \n")
+    for offset in offsets:
+        pdf.extend(f"{offset:010d} 00000 n \n".encode("ascii"))
+    pdf.extend(
+        f"trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n{xref_offset}\n%%EOF\n".encode(
+            "ascii"
+        )
+    )
+    return bytes(pdf)
 
 
 async def _asgi_request(
@@ -52,6 +92,7 @@ async def _asgi_request(
     raw_body: bytes | None = None,
     session_token: str | None = None,
     csrf_token: str | None = None,
+    demo_session_token: str | None = None,
     extra_headers: dict[str, str] | None = None,
 ) -> tuple[int, dict]:
     path, _, query = target.partition("?")
@@ -61,7 +102,10 @@ async def _asgi_request(
         else b"" if payload is None else json.dumps(payload).encode("utf-8")
     )
     headers = [(b"host", b"testserver")]
-    if payload is not None or raw_body is not None:
+    has_content_type = extra_headers is not None and any(
+        name.lower() == "content-type" for name in extra_headers
+    )
+    if (payload is not None or raw_body is not None) and not has_content_type:
         headers.append((b"content-type", b"application/json"))
     if extra_headers is not None:
         headers.extend(
@@ -71,6 +115,8 @@ async def _asgi_request(
     cookie_pairs = []
     if session_token is not None:
         cookie_pairs.append(f"mymoney_session={session_token}")
+    if demo_session_token is not None:
+        cookie_pairs.append(f"mymoney_demo_session={demo_session_token}")
     if csrf_token is not None:
         cookie_pairs.append(f"mymoney_csrf={csrf_token}")
         headers.append((b"x-csrf-token", csrf_token.encode("ascii")))
@@ -141,7 +187,7 @@ async def two_accounts(monkeypatch):
     try:
         async with async_session_factory() as session:
             revision = await session.scalar(text("SELECT version_num FROM alembic_version"))
-            assert revision == "0005_user_journal_entries"
+            assert revision == "0006_demo_import_dedupe"
             await session.rollback()
 
             async with session.begin():
@@ -293,6 +339,7 @@ async def test_authentication_and_cross_user_crud_isolation(two_accounts):
             csrf_token=account_a["csrf_token"],
         )
         assert status_code == 404
+
 
     status_code, received_b = await _asgi_request(
         "POST",
@@ -2298,3 +2345,163 @@ async def test_backup_validation_confirmation_and_rollback(two_accounts):
     )
     assert status_code == 200
     assert all(person["name"] != "Rollback New Person" for person in people_a["people"])
+
+
+@pytest.mark.asyncio
+async def test_demo_workspaces_are_isolated_expire_and_cleanup(two_accounts):
+    async with async_session_factory() as session:
+        demo_a = await create_demo_workspace(session)
+    async with async_session_factory() as session:
+        demo_b = await create_demo_workspace(session)
+
+    assert demo_a.user_id != demo_b.user_id
+    csrf_a = generate_csrf_token(demo_a.session_token)
+
+    status_a, seeded_a = await _asgi_request(
+        "GET",
+        "/api/spending",
+        demo_session_token=demo_a.session_token,
+    )
+    status_b, seeded_b = await _asgi_request(
+        "GET",
+        "/api/spending",
+        demo_session_token=demo_b.session_token,
+    )
+    assert status_a == status_b == 200
+    assert seeded_a["entries"] and seeded_b["entries"]
+
+    status_code, _ = await _asgi_request(
+        "POST",
+        "/api/spending",
+        payload={
+            "amount": 77,
+            "date": "2026-12-01",
+            "category": "Others",
+            "description": "private demo A marker",
+        },
+        demo_session_token=demo_a.session_token,
+        csrf_token=csrf_a,
+    )
+    assert status_code == 201
+
+    _, rows_a = await _asgi_request(
+        "GET",
+        "/api/spending",
+        demo_session_token=demo_a.session_token,
+    )
+    _, rows_b = await _asgi_request(
+        "GET",
+        "/api/spending",
+        demo_session_token=demo_b.session_token,
+    )
+    _, registered_rows = await _asgi_request(
+        "GET",
+        "/api/spending",
+        session_token=two_accounts["a"]["session_token"],
+    )
+    assert any(row["description"] == "private demo A marker" for row in rows_a["entries"])
+    assert not any(row["description"] == "private demo A marker" for row in rows_b["entries"])
+    assert not any(
+        row["description"] == "private demo A marker"
+        for row in registered_rows["entries"]
+    )
+
+    async with async_session_factory() as session:
+        async with session.begin():
+            workspace_a = await session.get(DemoWorkspace, demo_a.user_id)
+            expired_at = datetime.now(timezone.utc) - timedelta(seconds=1)
+            workspace_a.last_active_at = expired_at - timedelta(days=1)
+            workspace_a.expires_at = expired_at
+    status_code, _ = await _asgi_request(
+        "GET",
+        "/api/spending",
+        demo_session_token=demo_a.session_token,
+    )
+    assert status_code == 401
+
+    async with async_session_factory() as session:
+        async with session.begin():
+            workspace_b = await session.get(DemoWorkspace, demo_b.user_id)
+            expired_at = datetime.now(timezone.utc) - timedelta(seconds=1)
+            workspace_b.last_active_at = expired_at - timedelta(days=1)
+            workspace_b.expires_at = expired_at
+    async with async_session_factory() as session:
+        deleted = await cleanup_expired_demo_workspaces(session)
+        assert deleted >= 1
+        assert await session.get(User, demo_a.user_id) is None
+        assert await session.get(User, demo_b.user_id) is None
+
+
+@pytest.mark.asyncio
+async def test_statement_import_deduplicates_and_is_user_bound(two_accounts):
+    account_a = two_accounts["a"]
+    account_b = two_accounts["b"]
+    pdf_bytes = _synthetic_statement_pdf()
+    boundary = "mymoney-synthetic-pdf-boundary"
+    multipart_body = (
+        f"--{boundary}\r\n"
+        'Content-Disposition: form-data; name="file"; filename="statement.pdf"\r\n'
+        "Content-Type: application/pdf\r\n\r\n"
+    ).encode("ascii") + pdf_bytes + f"\r\n--{boundary}--\r\n".encode("ascii")
+    status_code, preview = await _asgi_request(
+        "POST",
+        "/api/statement-import/preview",
+        raw_body=multipart_body,
+        session_token=account_a["session_token"],
+        csrf_token=account_a["csrf_token"],
+        extra_headers={"content-type": f"multipart/form-data; boundary={boundary}"},
+    )
+    assert status_code == 200
+    assert len(preview["transactions"]) == 1
+    extracted = preview["transactions"][0]
+    assert extracted["description"] == "Grocery Market"
+    assert extracted["amount"] == 50
+    assert extracted["category"] == "Home"
+    payload = {
+        "statement_id": preview["statement_id"],
+        "transactions": [
+            {
+                key: extracted[key]
+                for key in ("source_index", "date", "description", "amount", "category")
+            }
+        ],
+    }
+
+    status_code, first = await _asgi_request(
+        "POST",
+        "/api/statement-import/import",
+        payload=payload,
+        session_token=account_a["session_token"],
+        csrf_token=account_a["csrf_token"],
+    )
+    assert status_code == 200
+    assert (first["imported"], first["duplicates_skipped"]) == (1, 0)
+    status_code, repeated = await _asgi_request(
+        "POST",
+        "/api/statement-import/import",
+        payload=payload,
+        session_token=account_a["session_token"],
+        csrf_token=account_a["csrf_token"],
+    )
+    assert status_code == 200
+    assert (repeated["imported"], repeated["duplicates_skipped"]) == (0, 1)
+
+    async with async_session_factory() as session:
+        persisted = await session.scalar(
+            select(func.count(Spending.id)).where(
+                Spending.user_id == account_a["user_id"],
+                Spending.description == "Grocery Market",
+                Spending.amount == 50,
+                Spending.date == date(2026, 12, 1),
+            )
+        )
+        assert persisted == 1
+
+    status_code, _ = await _asgi_request(
+        "POST",
+        "/api/statement-import/import",
+        payload=payload,
+        session_token=account_b["session_token"],
+        csrf_token=account_b["csrf_token"],
+    )
+    assert status_code == 403

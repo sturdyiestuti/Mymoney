@@ -16,6 +16,7 @@ from backend.app.core.config import ConfigurationError, settings
 from backend.app.models import AuthRateLimitEvent
 
 REGISTRATION_SCOPE = "registration"
+DEMO_CREATION_SCOPE = "demo_creation"
 VERIFICATION_EMAIL_SCOPE = "verification_email"
 LOGIN_IP_SCOPE = "login_ip"
 LOGIN_IDENTIFIER_SCOPE = "login_identifier"
@@ -27,6 +28,8 @@ MAX_RATE_LIMIT_WINDOW = timedelta(days=1)
 
 REGISTRATION_LIMIT = 10
 REGISTRATION_WINDOW = timedelta(hours=1)
+DEMO_CREATION_LIMIT = 10
+DEMO_CREATION_WINDOW = timedelta(hours=1)
 VERIFICATION_EMAIL_LIMIT = 5
 VERIFICATION_EMAIL_WINDOW = timedelta(days=1)
 VERIFICATION_EMAIL_COOLDOWN = timedelta(seconds=60)
@@ -102,6 +105,10 @@ LOGIN_IP_POLICY = RateLimitPolicy(LOGIN_IP_LIMIT, LOGIN_IP_WINDOW)
 LOGIN_IDENTIFIER_POLICY = RateLimitPolicy(
     LOGIN_IDENTIFIER_LIMIT,
     LOGIN_IDENTIFIER_WINDOW,
+)
+DEMO_CREATION_POLICY = RateLimitPolicy(
+    DEMO_CREATION_LIMIT,
+    DEMO_CREATION_WINDOW,
 )
 
 
@@ -245,7 +252,7 @@ def normalize_subject(scope: str, subject: str) -> str:
     """Normalize supported subjects before fingerprinting them."""
     if not isinstance(subject, str) or not subject.strip():
         raise RateLimitSubjectError("A rate-limit subject is required.")
-    if scope in {REGISTRATION_SCOPE, LOGIN_IP_SCOPE}:
+    if scope in {REGISTRATION_SCOPE, DEMO_CREATION_SCOPE, LOGIN_IP_SCOPE}:
         try:
             address = ipaddress.ip_address(subject.strip())
             if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped:

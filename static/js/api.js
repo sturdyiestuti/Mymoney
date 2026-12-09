@@ -23,12 +23,16 @@ export const API = {
   setUnauthorizedHandler(handler) {
     unauthorizedHandler = typeof handler === "function" ? handler : null;
   },
-  async call(method, url, body) {
+  async call(method, url, body, extraHeaders, formData) {
     const opt = { method: method, headers: {} };
-    if (body !== undefined) { opt.headers["Content-Type"] = "application/json"; opt.body = JSON.stringify(body); }
+    if (body !== undefined) {
+      if (formData) opt.body = body;
+      else { opt.headers["Content-Type"] = "application/json"; opt.body = JSON.stringify(body); }
+    }
     if (!["GET", "HEAD", "OPTIONS"].includes(String(method).toUpperCase()) && csrfToken) {
       opt.headers["X-CSRF-Token"] = csrfToken;
     }
+    if (extraHeaders) Object.assign(opt.headers, extraHeaders);
     let res;
     try { res = await fetch(url, opt); } catch (e) { throw new Error("Cannot reach the MyMoney server. Is it running?"); }
     let data = null;
@@ -40,12 +44,15 @@ export const API = {
           window.setTimeout(unauthorizedHandler, 0);
         }
       }
-      throw new Error(detailText(data) || "Request failed (" + res.status + ")");
+      const error = new Error(detailText(data) || "Request failed (" + res.status + ")");
+      error.status = res.status;
+      throw error;
     }
     return data;
   },
   get(u) { return API.call("GET", u); },
-  post(u, b) { return API.call("POST", u, b); },
+  post(u, b, headers) { return API.call("POST", u, b, headers); },
   put(u, b) { return API.call("PUT", u, b); },
-  del(u) { return API.call("DELETE", u); }
+  del(u) { return API.call("DELETE", u); },
+  upload(u, form) { return API.call("POST", u, form, undefined, true); }
 };

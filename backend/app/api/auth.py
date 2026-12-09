@@ -68,6 +68,12 @@ from backend.app.services.sessions import (
     revoke_current_session,
     validate_session,
 )
+from backend.app.services.demo import (
+    DEMO_COOKIE_NAME,
+    DemoSessionAuthenticationError,
+    end_demo_session,
+    validate_demo_session,
+)
 
 router = APIRouter(prefix="/api/auth", tags=["authentication"])
 
@@ -92,7 +98,9 @@ def _configuration_http_exception() -> HTTPException:
 
 
 def _require_csrf(request: Request) -> None:
-    session_token = request.cookies.get(SESSION_COOKIE_NAME)
+    session_token = request.cookies.get(SESSION_COOKIE_NAME) or request.cookies.get(
+        DEMO_COOKIE_NAME
+    )
     if not verify_csrf_token(
         request.headers.get("X-CSRF-Token"),
         request.cookies.get(CSRF_COOKIE_NAME),
@@ -163,7 +171,10 @@ async def csrf_token(request: Request, response: Response) -> CsrfTokenResponse:
     """Issue a signed CSRF token for the current browser context."""
     try:
         secure = settings.get_session_cookie_secure()
-        csrf_value = generate_csrf_token(request.cookies.get(SESSION_COOKIE_NAME))
+        session_token = request.cookies.get(SESSION_COOKIE_NAME) or request.cookies.get(
+            DEMO_COOKIE_NAME
+        )
+        csrf_value = generate_csrf_token(session_token)
     except ConfigurationError as error:
         raise _configuration_http_exception() from error
 
@@ -208,6 +219,16 @@ async def login(
         ) from error
 
     _set_session_cookies(response, issued, secure)
+    demo_token = request.cookies.get(DEMO_COOKIE_NAME)
+    if demo_token:
+        await end_demo_session(demo_token, session)
+        response.delete_cookie(
+            key=DEMO_COOKIE_NAME,
+            path="/",
+            secure=secure,
+            httponly=True,
+            samesite="lax",
+        )
     response.headers["Cache-Control"] = "no-store"
     return LoginResponse(
         user=issued.user,
@@ -222,10 +243,51 @@ async def get_current_user(
 ) -> UserSafeDetails:
     session_token = request.cookies.get(SESSION_COOKIE_NAME)
     if not session_token:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required.",
+        demo_token = request.cookies.get(DEMO_COOKIE_NAME)
+        if not demo_token:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Authentication required.",
+            )
+        try:
+            secure = settings.get_session_cookie_secure()
+            validated_demo = await validate_demo_session(demo_token, session)
+        except ConfigurationError as error:
+            raise _configuration_http_exception() from error
+        except DemoSessionAuthenticationError as error:
+            response.delete_cookie(
+                key=DEMO_COOKIE_NAME,
+                path="/",
+                secure=settings.get_session_cookie_secure(),
+                httponly=True,
+                samesite="lax",
+            )
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Authentication required.",
+            ) from error
+
+        max_age = max(
+            0,
+            int(
+                (
+                    validated_demo.expires_at
+                    - datetime.now(timezone.utc)
+                ).total_seconds()
+            ),
         )
+        response.set_cookie(
+            key=DEMO_COOKIE_NAME,
+            value=validated_demo.session_token,
+            max_age=max_age,
+            expires=validated_demo.expires_at,
+            path="/",
+            secure=secure,
+            httponly=True,
+            samesite="lax",
+        )
+        response.headers["Cache-Control"] = "no-store"
+        return validated_demo.user
 
     try:
         secure = settings.get_session_cookie_secure()
@@ -268,15 +330,26 @@ async def logout(
     session: AsyncSession = Depends(get_db),
 ) -> Response:
     session_token = request.cookies.get(SESSION_COOKIE_NAME)
+    demo_token = request.cookies.get(DEMO_COOKIE_NAME)
     try:
         secure = settings.get_session_cookie_secure()
         if session_token:
             _require_csrf(request)
             await revoke_current_session(session_token, session)
+        if demo_token:
+            _require_csrf(request)
+            await end_demo_session(demo_token, session)
     except ConfigurationError as error:
         raise _configuration_http_exception() from error
 
     _clear_session_cookies(response, secure)
+    response.delete_cookie(
+        key=DEMO_COOKIE_NAME,
+        path="/",
+        secure=secure,
+        httponly=True,
+        samesite="lax",
+    )
     response.headers["Cache-Control"] = "no-store"
     response.status_code = status.HTTP_204_NO_CONTENT
     return response

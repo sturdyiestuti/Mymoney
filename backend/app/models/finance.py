@@ -125,9 +125,15 @@ class Spending(Base):
     category: Mapped[str] = mapped_column(String(32), nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
     source_entry_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    import_fingerprint: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
     __table_args__ = (
         UniqueConstraint("user_id", "id", name="uq_spending_user_id_id"),
+        UniqueConstraint(
+            "user_id",
+            "import_fingerprint",
+            name="uq_spending_user_import_fingerprint",
+        ),
         UniqueConstraint(
             "user_id",
             "source_entry_id",

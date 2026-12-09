@@ -101,6 +101,7 @@ class UserSafeDetails(BaseModel):
     username: str
     email: str
     is_verified: bool
+    is_demo: bool = False
 
 
 class LoginResponse(BaseModel):

@@ -1,17 +1,22 @@
-"""Database session management with verified PostgreSQL connections."""
+"""Database session management with environment-specific PostgreSQL settings."""
 
 from collections.abc import AsyncGenerator
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from backend.app.core.config import settings
 
-# Enforce safety check before initializing async engine
-verified_async_url = settings.get_verified_test_db_url(async_driver=True)
+settings.validate_runtime_configuration()
+database_configuration = settings.get_database_configuration()
 
 engine = create_async_engine(
-    verified_async_url,
+    database_configuration.url,
     echo=False,
     future=True,
     pool_pre_ping=True,
+    pool_size=database_configuration.pool_size,
+    max_overflow=database_configuration.max_overflow,
+    pool_timeout=database_configuration.pool_timeout,
+    pool_recycle=database_configuration.pool_recycle,
+    connect_args=dict(database_configuration.connect_args),
 )
 
 async_session_factory = async_sessionmaker(

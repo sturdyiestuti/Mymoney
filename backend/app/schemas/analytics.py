@@ -4,6 +4,7 @@ from datetime import date
 from typing import Literal
 
 from backend.app.schemas.finance import FinanceInput
+from backend.app.schemas.planning import BudgetResponse
 
 ReportPeriod = Literal["week", "month", "custom"]
 PredictionState = Literal["upcoming", "running", "ended"]
@@ -91,6 +92,21 @@ class FinancialReport(FinanceInput):
     people: PeopleReport
     savings: SavingsReport
     loans: LoansReport
+
+
+class ChartSeries(FinanceInput):
+    weekly: list[TrendBucket]
+    monthly: list[TrendBucket]
+
+
+class SpendingCharts(FinanceInput):
+    start: date
+    end: date
+    categories: list[ReportCategory]
+    category_total: int
+    totals: dict[str, int]
+    series: dict[str, ChartSeries]
+    budgets: list[BudgetResponse]
 
 
 class PredictionBudget(FinanceInput):

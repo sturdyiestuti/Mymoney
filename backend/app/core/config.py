@@ -4,14 +4,25 @@ Connection settings are read from the environment when a URL is requested.
 Secrets are never included in error messages or in ``Settings``'s representation.
 """
 
+import ipaddress
 import os
+import ssl
+from dataclasses import dataclass, field
 from pathlib import Path
-from urllib.parse import quote, urlsplit
+from urllib.parse import parse_qsl, quote, unquote, urlencode, urlsplit, urlunsplit
 
 REQUIRED_TEST_DB = "mymoney_test_pg"
 ALLOWED_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 ALLOWED_PORT = 5432
 ALLOWED_SCHEME = "postgresql+asyncpg"
+APP_ENVIRONMENT_ENV = "APP_ENV"
+DEVELOPMENT_DATABASE_URL_ENV = "MYMONEY_DEV_DATABASE_URL"
+PRODUCTION_DATABASE_URL_ENV = "DATABASE_URL"
+PRODUCTION_SSL_MODES = frozenset({"require", "verify-ca", "verify-full"})
+DATABASE_POOL_SIZE = 5
+DATABASE_MAX_OVERFLOW = 5
+DATABASE_POOL_TIMEOUT_SECONDS = 30
+DATABASE_POOL_RECYCLE_SECONDS = 1800
 MINIMUM_OTP_SECRET_LENGTH = 32
 OTP_SECRET_ENV = "OTP_HMAC_SECRET"
 MINIMUM_AUTH_RATE_LIMIT_SECRET_LENGTH = 32
@@ -22,6 +33,18 @@ MINIMUM_AUTH_CSRF_SECRET_LENGTH = 32
 
 class ConfigurationError(RuntimeError):
     """Raised when required configuration is missing or unsafe."""
+
+
+@dataclass(frozen=True)
+class DatabaseConfiguration:
+    """Resolved database settings without exposing connection secrets in reprs."""
+
+    url: str = field(repr=False)
+    connect_args: dict[str, object] = field(default_factory=dict, repr=False)
+    pool_size: int = DATABASE_POOL_SIZE
+    max_overflow: int = DATABASE_MAX_OVERFLOW
+    pool_timeout: int = DATABASE_POOL_TIMEOUT_SECONDS
+    pool_recycle: int = DATABASE_POOL_RECYCLE_SECONDS
 
 
 def escape_config_value(value: str) -> str:
@@ -114,7 +137,21 @@ class Settings:
     """Lazy environment-backed settings. No secrets are stored on the instance."""
 
     def __repr__(self) -> str:
-        return f"Settings(database={REQUIRED_TEST_DB!r})"
+        return "Settings()"
+
+    def get_application_environment(self) -> str:
+        """Return the explicitly selected environment; never infer production mode."""
+        value = os.environ.get(APP_ENVIRONMENT_ENV)
+        if value is None or not value.strip():
+            raise ConfigurationError(
+                f"{APP_ENVIRONMENT_ENV} must be set to development, test, or production."
+            )
+        environment = value.strip().casefold()
+        if environment not in {"development", "test", "production"}:
+            raise ConfigurationError(
+                f"{APP_ENVIRONMENT_ENV} must be development, test, or production."
+            )
+        return environment
 
     def get_otp_hmac_secret(self) -> str:
         """Return OTP_HMAC_SECRET, or raise if it is missing or too short."""
@@ -174,6 +211,230 @@ class Settings:
                 "Insecure session cookies are allowed only in local development or tests."
             )
         return False
+
+    @staticmethod
+    def _required_environment_value(name: str) -> str:
+        value = os.environ.get(name)
+        if value is None or not value.strip() or value != value.strip():
+            raise ConfigurationError(f"{name} must be set to a non-empty value.")
+        return value
+
+    @staticmethod
+    def _is_loopback_host(host: str) -> bool:
+        normalized_host = host.casefold().rstrip(".")
+        if normalized_host in {
+            "localhost",
+            "localhost.localdomain",
+            "localhost6",
+            "localhost6.localdomain6",
+        } or normalized_host.endswith(".localhost"):
+            return True
+        try:
+            address = ipaddress.ip_address(normalized_host)
+        except ValueError:
+            return False
+        return address.is_loopback or address.is_unspecified
+
+    @classmethod
+    def _normalize_postgres_url(
+        cls,
+        value: str,
+        *,
+        environment_variable: str,
+        allow_local_host: bool,
+    ) -> tuple[str, bool]:
+        """Validate and normalize a PostgreSQL URL without echoing its contents."""
+        try:
+            parsed = urlsplit(value)
+            host = parsed.hostname
+            username = parsed.username
+            password = parsed.password
+            port = parsed.port
+            query_items = parse_qsl(parsed.query, keep_blank_values=True)
+        except ValueError:
+            raise ConfigurationError(
+                f"{environment_variable} must be a valid PostgreSQL connection URL."
+            ) from None
+
+        if parsed.scheme.casefold() not in {
+            "postgres",
+            "postgresql",
+            "postgresql+asyncpg",
+        }:
+            raise ConfigurationError(
+                f"{environment_variable} must use a PostgreSQL driver."
+            )
+        if (
+            not host
+            or host != host.strip()
+            or any(character.isspace() for character in host)
+            or not username
+            or not password
+            or not parsed.path.strip("/")
+            or port == 0
+        ):
+            raise ConfigurationError(
+                f"{environment_variable} must include a database, host, username, and password."
+            )
+        if parsed.fragment:
+            raise ConfigurationError(
+                f"{environment_variable} must not include a URL fragment."
+            )
+
+        if allow_local_host:
+            if not cls._is_loopback_host(host):
+                raise ConfigurationError(
+                    f"{environment_variable} must target a local development PostgreSQL server."
+                )
+        elif cls._is_loopback_host(host):
+            raise ConfigurationError(
+                f"{environment_variable} must not target a local database."
+            )
+
+        database_name = unquote(parsed.path.lstrip("/"))
+        if "/" in database_name or any(
+            character.isspace() for character in database_name
+        ):
+            raise ConfigurationError(
+                f"{environment_variable} must name one PostgreSQL database."
+            )
+        if database_name.casefold() == REQUIRED_TEST_DB.casefold():
+            raise ConfigurationError(
+                f"{environment_variable} must not target the test database."
+            )
+
+        tls_required = False
+        normalized_query: list[tuple[str, str]] = []
+        seen_tls_parameters: set[str] = set()
+        for key, query_value in query_items:
+            normalized_key = key.casefold()
+            normalized_value = query_value.casefold()
+            if normalized_key == "sslmode":
+                if (
+                    normalized_key in seen_tls_parameters
+                    or normalized_value not in PRODUCTION_SSL_MODES
+                ):
+                    raise ConfigurationError(
+                        f"{environment_variable} contains an insecure or invalid TLS mode."
+                    )
+                seen_tls_parameters.add(normalized_key)
+                tls_required = True
+            elif normalized_key == "ssl":
+                if normalized_key in seen_tls_parameters or normalized_value not in (
+                    PRODUCTION_SSL_MODES | {"true", "1"}
+                ):
+                    raise ConfigurationError(
+                        f"{environment_variable} contains an insecure or invalid TLS setting."
+                    )
+                seen_tls_parameters.add(normalized_key)
+                tls_required = True
+            elif normalized_key == "sslrootcert":
+                raise ConfigurationError(
+                    f"{environment_variable} must use the system trust store for TLS."
+                )
+            else:
+                normalized_query.append((key, query_value))
+
+        scheme = "postgresql+asyncpg"
+        normalized_url = urlunsplit(
+            (
+                scheme,
+                parsed.netloc,
+                parsed.path,
+                urlencode(normalized_query),
+                "",
+            )
+        )
+        return normalized_url, tls_required
+
+    def get_verified_development_db_url(self) -> str:
+        """Return an explicitly configured local development PostgreSQL URL."""
+        if self.get_application_environment() != "development":
+            raise ConfigurationError(
+                f"{DEVELOPMENT_DATABASE_URL_ENV} is available only in development."
+            )
+        value = self._required_environment_value(DEVELOPMENT_DATABASE_URL_ENV)
+        normalized_url, _ = self._normalize_postgres_url(
+            value,
+            environment_variable=DEVELOPMENT_DATABASE_URL_ENV,
+            allow_local_host=True,
+        )
+        return normalized_url
+
+    def get_production_database_url(self) -> str:
+        """Return a production PostgreSQL URL, rejecting local and test targets."""
+        if self.get_application_environment() != "production":
+            raise ConfigurationError(
+                f"{PRODUCTION_DATABASE_URL_ENV} is available only in production."
+            )
+        value = self._required_environment_value(PRODUCTION_DATABASE_URL_ENV)
+        normalized_url, _ = self._normalize_postgres_url(
+            value,
+            environment_variable=PRODUCTION_DATABASE_URL_ENV,
+            allow_local_host=False,
+        )
+        return normalized_url
+
+    def get_database_configuration(self) -> DatabaseConfiguration:
+        """Resolve the database configuration for the explicit application mode."""
+        environment = self.get_application_environment()
+        if environment == "test":
+            return DatabaseConfiguration(url=self.get_verified_test_db_url())
+        if environment == "development":
+            raw_url = self._required_environment_value(DEVELOPMENT_DATABASE_URL_ENV)
+            url, tls_required = self._normalize_postgres_url(
+                raw_url,
+                environment_variable=DEVELOPMENT_DATABASE_URL_ENV,
+                allow_local_host=True,
+            )
+            return DatabaseConfiguration(
+                url=url,
+                connect_args=(
+                    {"ssl": ssl.create_default_context()} if tls_required else {}
+                ),
+            )
+
+        raw_url = self._required_environment_value(PRODUCTION_DATABASE_URL_ENV)
+        url, _ = self._normalize_postgres_url(
+            raw_url,
+            environment_variable=PRODUCTION_DATABASE_URL_ENV,
+            allow_local_host=False,
+        )
+        return DatabaseConfiguration(
+            url=url,
+            connect_args={"ssl": ssl.create_default_context()},
+        )
+
+    def validate_production_configuration(self) -> None:
+        """Fail closed unless production database, auth, cookie, and email settings exist."""
+        if self.get_application_environment() != "production":
+            raise ConfigurationError(
+                "Production configuration validation requires APP_ENV=production."
+            )
+
+        self.get_production_database_url()
+        secrets = (
+            self.get_otp_hmac_secret(),
+            self.get_auth_rate_limit_hmac_secret(),
+            self.get_auth_csrf_hmac_secret(),
+        )
+        if len(set(secrets)) != len(secrets):
+            raise ConfigurationError(
+                "Production authentication secrets must be distinct."
+            )
+
+        secure_setting = os.environ.get("SESSION_COOKIE_SECURE")
+        if secure_setting is None or not self.get_session_cookie_secure():
+            raise ConfigurationError(
+                "SESSION_COOKIE_SECURE must be explicitly enabled in production."
+            )
+        self._required_environment_value("RESEND_API_KEY")
+        self._required_environment_value("RESEND_FROM_EMAIL")
+
+    def validate_runtime_configuration(self) -> None:
+        """Validate all production-only secrets before the API starts."""
+        if self.get_application_environment() == "production":
+            self.validate_production_configuration()
 
     @property
     def OTP_HMAC_SECRET(self) -> str:

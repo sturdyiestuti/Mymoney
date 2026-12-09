@@ -659,3 +659,8 @@
   @media (max-width: 640px) {
     .loan-empty { padding: 18px 12px; }
   }
+  @media (max-width: 380px) {
+    .report-period-controls { justify-content: center !important; }
+    .report-period-nav { width: 100%; min-width: 0; justify-content: center; flex-wrap: wrap; }
+    .report-period-label { min-width: 120px !important; }
+  }

@@ -21,6 +21,7 @@ import backend.app.models.auth_tokens
 import backend.app.models.finance
 import backend.app.models.planning
 import backend.app.models.journal
+import backend.app.models.demo
 
 # this is the Alembic Config object
 config = context.config
@@ -33,14 +34,16 @@ target_metadata = Base.metadata
 
 # Percent-encoded credentials must be escaped for ConfigParser. The value
 # returned by get_main_option is the original URL and is checked again below.
-verified_db_url = settings.get_verified_test_db_url(async_driver=True)
-config.set_main_option("sqlalchemy.url", escape_config_value(verified_db_url))
+database_configuration = settings.get_database_configuration()
+config.set_main_option(
+    "sqlalchemy.url",
+    escape_config_value(database_configuration.url),
+)
 
 
 def run_migrations_offline() -> None:
     """Run migrations in 'offline' mode."""
-    url = config.get_main_option("sqlalchemy.url")
-    settings.validate_safety(url)
+    url = database_configuration.url
     context.configure(
         url=url,
         target_metadata=target_metadata,
@@ -60,13 +63,11 @@ def do_run_migrations(connection: Connection) -> None:
 
 async def run_async_migrations() -> None:
     """Run migrations in 'online' mode with asyncpg."""
-    url = config.get_main_option("sqlalchemy.url")
-    settings.validate_safety(url)
-
     connectable = async_engine_from_config(
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
+        connect_args=dict(database_configuration.connect_args),
     )
 
     async with connectable.connect() as connection:

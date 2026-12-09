@@ -14,3 +14,7 @@
 </div>
 {% include "partials/toasts.html" %}
 {% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', path='/js/app.js') }}"></script>
+{% endblock %}

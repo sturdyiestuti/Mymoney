@@ -1,0 +1,27 @@
+{% extends "pages/auth/base.html" %}
+
+{% block auth_page_title %}Log In{% endblock %}
+{% block auth_heading %}Welcome back{% endblock %}
+{% block auth_intro %}Log in to continue to your private MyMoney account.{% endblock %}
+
+{% block auth_content %}
+<form class="site-form" action="/api/auth/login" method="post" data-auth-action="login">
+  <label class="site-field" for="login-identity">
+    <span>Email or username</span>
+    <input id="login-identity" name="username_or_email" type="text" required maxlength="255"
+           autocomplete="username" autocapitalize="none">
+  </label>
+  <label class="site-field" for="login-password">
+    <span>Password</span>
+    <input id="login-password" name="password" type="password" required maxlength="128"
+           autocomplete="current-password">
+  </label>
+  <a class="field-link" href="{{ url_for('forgot_password_page') }}">Forgot password?</a>
+  <p class="site-form-status" data-status role="status" aria-live="polite"></p>
+  <button class="site-button site-button-primary site-button-full" type="submit">Log In</button>
+</form>
+{% endblock %}
+
+{% block auth_footer %}
+<p>New to MyMoney? <a href="{{ url_for('register_page') }}">Create an account</a></p>
+{% endblock %}

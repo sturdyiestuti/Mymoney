@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}MyMoney | Personal finance, with clarity{% endblock %}
+{% block body_class %}site-page landing-page{% endblock %}
+
+{% block content %}
+<header class="site-header">
+  <div class="site-container site-header-inner">
+    {% include "partials/site_brand.html" %}
+    <nav class="site-nav" aria-label="Account">
+      <a href="{{ url_for('login_page') }}">Log In</a>
+      <a class="site-nav-strong" href="{{ url_for('register_page') }}">Create Account</a>
+    </nav>
+  </div>
+</header>
+
+<main class="site-container landing-main">
+  <section class="landing-hero" aria-labelledby="landing-title">
+    <div class="landing-copy">
+      <p class="site-eyebrow"><span class="eyebrow-dot"></span> A calmer view of your finances</p>
+      <h1 id="landing-title">Make room for <span>financial clarity.</span></h1>
+      <p class="landing-lede">
+        MyMoney brings everyday spending, savings, budgets, and financial plans
+        into a private, thoughtful space.
+      </p>
+      <div class="landing-actions">
+        <a class="site-button site-button-primary" href="{{ url_for('login_page') }}">Log In</a>
+        <a class="site-button site-button-secondary" href="{{ url_for('register_page') }}">Create Account</a>
+      </div>
+      <div class="demo-action">
+        <form data-auth-action="demo">
+          <p class="site-form-status" data-status role="status" aria-live="polite"></p>
+          <button class="site-button site-button-demo" type="submit"
+                  aria-describedby="demo-status">Explore Demo</button>
+        </form>
+        <p id="demo-status" class="site-note">A private fictional workspace is created for this browser and expires after 24 hours of inactivity.</p>
+      </div>
+    </div>
+    <aside class="landing-art" aria-label="MyMoney privacy and planning message">
+      <div class="art-orbit orbit-one"></div>
+      <div class="art-orbit orbit-two"></div>
+      <div class="art-card">
+        <div class="art-card-top">
+          <span class="art-mark">M</span>
+          <span class="art-caption">YOUR FINANCES, IN FOCUS</span>
+        </div>
+        <div class="art-line art-line-wide"></div>
+        <div class="art-line art-line-short"></div>
+        <div class="art-pills">
+          <span>Spending</span>
+          <span>Savings</span>
+          <span>Plans</span>
+        </div>
+        <p class="art-message">A little more clarity.<br><strong>One step at a time.</strong></p>
+      </div>
+      <span class="art-spark spark-one" aria-hidden="true">+</span>
+      <span class="art-spark spark-two" aria-hidden="true">+</span>
+    </aside>
+  </section>
+
+  <section class="landing-trust" aria-label="Account privacy">
+    <div class="trust-item">
+      <span class="trust-icon" aria-hidden="true">01</span>
+      <div><h2>Private accounts</h2><p>Personal workspace access is tied to your signed-in account.</p></div>
+    </div>
+    <div class="trust-item">
+      <span class="trust-icon trust-icon-blush" aria-hidden="true">02</span>
+      <div><h2>Built for real life</h2><p>Designed to make everyday money decisions feel more approachable.</p></div>
+    </div>
+    <div class="trust-item">
+      <span class="trust-icon" aria-hidden="true">03</span>
+      <div><h2>Private by design</h2><p>Registered accounts and temporary demo workspaces use separate, isolated records.</p></div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer site-container">
+  <span>MyMoney</span>
+  <span>Thoughtful tools for your financial wellbeing.</span>
+</footer>
+{% endblock %}

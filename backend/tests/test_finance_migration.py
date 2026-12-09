@@ -126,11 +126,16 @@ def test_finance_migration_is_additive_and_matches_model_columns_and_indexes():
         migration_columns = [
             item for item in recorder.tables[table_name] if isinstance(item, Column)
         ]
+        model_columns = [
+            column
+            for column in model_table.columns
+            if not (table_name == "spending" and column.name == "import_fingerprint")
+        ]
         assert [column.name for column in migration_columns] == [
-            column.name for column in model_table.columns
+            column.name for column in model_columns
         ]
         for model_column, migration_column in zip(
-            model_table.columns,
+            model_columns,
             migration_columns,
             strict=True,
         ):

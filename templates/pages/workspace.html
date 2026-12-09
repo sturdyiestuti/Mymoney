@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}MyMoney Workspace{% endblock %}
+{% block body_class %}workspace-app{% endblock %}
+
+{% block content %}
+<div class="app">
+  {% include "partials/sidebar.html" %}
+  <div class="scrim" id="scrim"></div>
+  <div class="content-col">
+    <header class="topbar">
+      <button id="menu-btn" type="button" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <span>MyMoney</span>
+    </header>
+    <main class="main" id="view" tabindex="-1"></main>
+  </div>
+</div>
+{% include "partials/toasts.html" %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', path='/js/app.js') }}"></script>
+{% endblock %}

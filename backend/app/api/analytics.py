@@ -8,12 +8,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.api.auth import get_current_user
 from backend.app.core.database import get_db
-from backend.app.schemas.analytics import BudgetPrediction, FinancialReport
+from backend.app.schemas.analytics import (
+    BudgetPrediction,
+    FinancialReport,
+    SpendingCharts,
+)
 from backend.app.schemas.auth import UserSafeDetails
 from backend.app.services.analytics import (
     get_budget_prediction,
     get_custom_report,
     get_period_report,
+    get_spending_charts,
 )
 
 router = APIRouter(tags=["reports and predictions"])
@@ -70,4 +75,21 @@ async def read_budget_prediction(
         current_user.user_id,
         budget_id,
         session,
+    )
+
+
+@router.get("/api/charts", response_model=SpendingCharts)
+async def read_spending_charts(
+    response: Response,
+    current_user: UserSafeDetails = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db),
+    start: date | None = None,
+    end: date | None = None,
+) -> SpendingCharts:
+    response.headers["Cache-Control"] = "no-store"
+    return await get_spending_charts(
+        current_user.user_id,
+        session,
+        start=start,
+        end=end,
     )

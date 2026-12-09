@@ -7,9 +7,11 @@
 <title>{% block title %}MyMoney{% endblock %}</title>
 <script src="{{ url_for('static', path='/js/theme-init.js') }}"></script>
 <link rel="stylesheet" href="{{ url_for('static', path='/css/app.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', path='/css/site.css') }}">
+<link rel="icon" type="image/svg+xml" href="{{ url_for('static', path='/favicon.svg') }}">
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}">
 {% block content %}{% endblock %}
-<script src="{{ url_for('static', path='/js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
 </body>
 </html>

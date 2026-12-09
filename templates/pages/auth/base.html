@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}{% block auth_page_title %}Account{% endblock %} | MyMoney{% endblock %}
+{% block body_class %}site-page auth-page{% endblock %}
+
+{% block content %}
+<div class="auth-shell">
+  <header class="auth-header">
+    {% include "partials/site_brand.html" %}
+  </header>
+  <main class="auth-main">
+    <a class="back-link" href="{{ url_for('landing_page') }}">Back to MyMoney home</a>
+    <section class="auth-card" aria-labelledby="auth-title">
+      <div class="auth-card-mark" aria-hidden="true">
+        <span class="mark-inner">M</span>
+      </div>
+      <p class="site-eyebrow auth-eyebrow">MYMONEY ACCOUNT</p>
+      <h1 id="auth-title">{% block auth_heading %}Your account{% endblock %}</h1>
+      <p class="auth-intro">{% block auth_intro %}{% endblock %}</p>
+      <div class="auth-content">{% block auth_content %}{% endblock %}</div>
+      <div class="auth-footer">{% block auth_footer %}{% endblock %}</div>
+    </section>
+    <p class="auth-privacy">
+      Passwords are not saved by this page. Session tokens are held in an HttpOnly cookie,
+      not localStorage or sessionStorage.
+    </p>
+  </main>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script type="module" src="{{ url_for('static', path='/js/site.js') }}"></script>
+{% endblock %}

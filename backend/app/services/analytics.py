@@ -37,7 +37,10 @@ from backend.app.schemas.analytics import (
     SavingsReport,
     SpendingReport,
     TrendBucket,
+    ChartSeries,
+    SpendingCharts,
 )
+from backend.app.services.planning import list_budgets
 
 MAX_CUSTOM_REPORT_DAYS = 3660
 PREDICTION_HISTORY_DAYS = 56
@@ -425,6 +428,55 @@ async def get_custom_report(
         offset=None,
         start=start,
         end=end,
+    )
+
+
+async def get_spending_charts(
+    user_id: UUID,
+    session: AsyncSession,
+    *,
+    start: date | None,
+    end: date | None,
+) -> SpendingCharts:
+    if start is None and end is None:
+        timezone_name = await _user_timezone(user_id, session)
+        today = datetime.now(ZoneInfo(timezone_name)).date()
+        first_date = await session.scalar(
+            select(func.min(Spending.date)).where(Spending.user_id == user_id)
+        )
+        start = first_date or today
+        end = today
+    elif start is None or end is None:
+        raise HTTPException(
+            status_code=422,
+            detail="Choose both report dates.",
+        )
+
+    report = await get_custom_report(
+        user_id,
+        session,
+        start=start,
+        end=end,
+    )
+    budget_list = await list_budgets(user_id, session)
+    overlapping_budgets = [
+        budget
+        for budget in budget_list.budgets
+        if budget.start_date <= end and budget.end_date >= start
+    ]
+    return SpendingCharts(
+        start=start,
+        end=end,
+        categories=report.spending.categories,
+        category_total=report.spending.total,
+        totals={"spending": report.spending.total},
+        series={
+            "spending": ChartSeries(
+                weekly=report.spending.weekly_trend,
+                monthly=report.spending.monthly_trend,
+            )
+        },
+        budgets=overlapping_budgets,
     )
 
 

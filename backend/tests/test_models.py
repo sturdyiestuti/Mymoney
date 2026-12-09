@@ -10,6 +10,7 @@ from backend.app.models import (
     Base,
     AuthRateLimitEvent,
     Budget,
+    DemoWorkspace,
     JournalEntry,
     EmailVerificationCode,
     PeopleLedgerEntry,
@@ -147,6 +148,7 @@ def test_sqlalchemy_mappers_configure():
         "loans",
         "loan_repayments",
         "journal_entries",
+        "demo_workspaces",
     }
 
 

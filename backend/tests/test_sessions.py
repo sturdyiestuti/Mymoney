@@ -149,7 +149,7 @@ def _request(*, cookies=None, csrf_header=None, client_ip="203.0.113.8", forward
     )
 
 
-def _user(password_hash, *, verified=True, active=True):
+def _user(password_hash, *, verified=True, active=True, demo=False):
     return User(
         id=uuid.uuid4(),
         username="test_user",
@@ -157,7 +157,7 @@ def _user(password_hash, *, verified=True, active=True):
         hashed_password=password_hash,
         is_verified=verified,
         is_active=active,
-        is_demo=False,
+        is_demo=demo,
     )
 
 
@@ -206,6 +206,7 @@ async def test_username_and_email_login_issue_hashed_session(
         user.hashed_password,
         user.is_verified,
         user.is_active,
+        user.is_demo,
     )
     session = _FakeSession(account_row=row, scalar_values=[user])
     limiter = _FakeRateLimiter()
@@ -272,6 +273,7 @@ async def test_local_http_can_disable_secure_cookie_only_in_local_environment(
             user.hashed_password,
             user.is_verified,
             user.is_active,
+            user.is_demo,
         ),
         scalar_values=[user],
     )
@@ -306,14 +308,15 @@ def test_cookie_secure_cannot_be_disabled_in_production(monkeypatch):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    ("verified", "active"),
-    [(True, True), (False, True), (True, False)],
+    ("verified", "active", "demo"),
+    [(True, True, False), (False, True, False), (True, False, False), (True, True, True)],
 )
 async def test_incorrect_unknown_unverified_and_disabled_login_are_generic(
     monkeypatch,
     password_hash,
     verified,
     active,
+    demo,
 ):
     monkeypatch.setenv("APP_ENV", "test")
     monkeypatch.setenv("SESSION_COOKIE_SECURE", "false")
@@ -322,7 +325,7 @@ async def test_incorrect_unknown_unverified_and_disabled_login_are_generic(
         "backend.app.services.sessions.hash_password",
         lambda value: "$argon2id$dummy-hash",
     )
-    user = _user(password_hash, verified=verified, active=active)
+    user = _user(password_hash, verified=verified, active=active, demo=demo)
     row = (
         user.id,
         user.username,
@@ -330,13 +333,14 @@ async def test_incorrect_unknown_unverified_and_disabled_login_are_generic(
         user.hashed_password,
         user.is_verified,
         user.is_active,
+        user.is_demo,
     )
     request, _ = _csrf_request(monkeypatch)
     with pytest.raises(HTTPException) as error:
         await login(
             LoginRequest(
                 username_or_email=user.username,
-                password=PASSWORD if not verified or not active else "wrong-password",
+                password=PASSWORD if not verified or not active or demo else "wrong-password",
             ),
             request,
             Response(),
@@ -528,6 +532,31 @@ async def test_get_me_rejects_revoked_idle_expired_and_absolute_expired_sessions
 
 
 @pytest.mark.asyncio
+async def test_get_me_rejects_and_revokes_a_demo_account_session(monkeypatch):
+    monkeypatch.setenv("APP_ENV", "test")
+    monkeypatch.setenv("SESSION_COOKIE_SECURE", "false")
+    monkeypatch.setattr("backend.app.services.sessions._utc_now", lambda: NOW)
+    token = "demo-session-token"
+    user = _user("stored-password-hash", demo=True)
+    stored = _session_row(
+        user.id,
+        token,
+        idle_expires_at=NOW + timedelta(days=1),
+        absolute_expires_at=NOW + timedelta(days=2),
+    )
+
+    with pytest.raises(HTTPException) as error:
+        await get_current_user(
+            _request(cookies={SESSION_COOKIE_NAME: token}, forwarded=None),
+            Response(),
+            _FakeSession(scalar_values=[stored, user]),
+        )
+
+    assert error.value.status_code == 401
+    assert stored.revoked_at == NOW
+
+
+@pytest.mark.asyncio
 async def test_session_token_rotates_on_reauthentication_and_old_token_stops_working(
     monkeypatch,
     password_hash,
@@ -552,6 +581,7 @@ async def test_session_token_rotates_on_reauthentication_and_old_token_stops_wor
         user.hashed_password,
         user.is_verified,
         user.is_active,
+        user.is_demo,
     )
     request, _ = _csrf_request(monkeypatch, old_token)
     response = Response()

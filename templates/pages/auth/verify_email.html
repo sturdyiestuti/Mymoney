@@ -1,0 +1,37 @@
+{% extends "pages/auth/base.html" %}
+
+{% block auth_page_title %}Verify Email{% endblock %}
+{% block auth_heading %}Verify your email{% endblock %}
+{% block auth_intro %}Enter the six-digit code sent to your email address. Codes expire after 15 minutes.{% endblock %}
+
+{% block auth_content %}
+<form class="site-form" action="/api/auth/verify-email" method="post" data-auth-action="verify-email">
+  <label class="site-field" for="verify-email">
+    <span>Email address</span>
+    <input id="verify-email" name="email" type="email" required maxlength="255" autocomplete="email"
+           value="{{ email }}">
+  </label>
+  <label class="site-field" for="verify-code">
+    <span>Verification code</span>
+    <input id="verify-code" name="code" type="text" required inputmode="numeric" pattern="[0-9]{6}"
+           minlength="6" maxlength="6" autocomplete="one-time-code">
+  </label>
+  <p class="site-form-status" data-status role="status" aria-live="polite"></p>
+  <button class="site-button site-button-primary site-button-full" type="submit">Verify Email</button>
+</form>
+<div class="auth-divider"><span>Didn't receive a code?</span></div>
+<form class="site-form" action="/api/auth/resend-verification" method="post"
+      data-auth-action="resend-verification">
+  <label class="site-field" for="resend-email">
+    <span>Email address</span>
+    <input id="resend-email" name="email" type="email" required maxlength="255" autocomplete="email"
+           value="{{ email }}">
+  </label>
+  <p class="site-form-status" data-status role="status" aria-live="polite"></p>
+  <button class="site-button site-button-secondary site-button-full" type="submit">Resend Verification</button>
+</form>
+{% endblock %}
+
+{% block auth_footer %}
+<p>Verified already? <a href="{{ url_for('login_page') }}">Log in</a></p>
+{% endblock %}

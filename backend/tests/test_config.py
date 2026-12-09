@@ -1,6 +1,7 @@
 """OTP secret and database-target checks. These tests do not open a connection."""
 
 from configparser import ConfigParser
+import ssl
 from urllib.parse import unquote, urlsplit
 
 import pytest
@@ -8,6 +9,8 @@ from alembic.config import Config
 from alembic.script import ScriptDirectory
 
 from backend.app.core.config import (
+    APP_ENVIRONMENT_ENV,
+    PRODUCTION_DATABASE_URL_ENV,
     REQUIRED_TEST_DB,
     ConfigurationError,
     Settings,
@@ -22,6 +25,29 @@ VALID_SECRET = "unit-test-otp-secret-value-32chars"
 
 def _postgres_url(host: str = "localhost", port: int | str = 5432, database: str = REQUIRED_TEST_DB, password: str = "pw") -> str:
     return f"postgresql+asyncpg://postgres:{password}@{host}:{port}/{database}"
+
+
+def _set_production_environment(monkeypatch, database_url=None):
+    monkeypatch.setenv(APP_ENVIRONMENT_ENV, "production")
+    monkeypatch.setenv(
+        PRODUCTION_DATABASE_URL_ENV,
+        database_url or (
+            "postgresql://test-only-user:test-only-password@"
+            "db.example.test:5432/mymoney_prod?sslmode=require"
+        ),
+    )
+    monkeypatch.setenv("OTP_HMAC_SECRET", "test-only-otp-secret-" + "a" * 32)
+    monkeypatch.setenv(
+        "AUTH_RATE_LIMIT_HMAC_SECRET",
+        "test-only-rate-secret-" + "b" * 32,
+    )
+    monkeypatch.setenv(
+        "AUTH_CSRF_HMAC_SECRET",
+        "test-only-csrf-secret-" + "c" * 32,
+    )
+    monkeypatch.setenv("RESEND_API_KEY", "test-only-email-key")
+    monkeypatch.setenv("RESEND_FROM_EMAIL", "MyMoney Test <noreply@example.test>")
+    monkeypatch.setenv("SESSION_COOKIE_SECURE", "true")
 
 
 def test_missing_otp_secret_fails_without_revealing_a_value():
@@ -159,6 +185,189 @@ def test_sync_driver_flag_is_rejected():
         Settings().get_verified_test_db_url(async_driver=False)
 
 
+def test_application_environment_must_be_explicit(monkeypatch):
+    monkeypatch.delenv(APP_ENVIRONMENT_ENV, raising=False)
+    with pytest.raises(ConfigurationError) as exc_info:
+        Settings().get_database_configuration()
+    assert APP_ENVIRONMENT_ENV in str(exc_info.value)
+
+
+def test_unknown_application_environment_is_rejected(monkeypatch):
+    monkeypatch.setenv(APP_ENVIRONMENT_ENV, "staging")
+    with pytest.raises(ConfigurationError):
+        Settings().get_database_configuration()
+
+
+def test_test_database_configuration_preserves_the_local_test_target(monkeypatch):
+    monkeypatch.setenv(APP_ENVIRONMENT_ENV, "test")
+    monkeypatch.setenv("MYMONEY_TEST_PG_PASSWORD", "test-only-password")
+
+    configuration = Settings().get_database_configuration()
+
+    parsed = urlsplit(configuration.url)
+    assert parsed.scheme == "postgresql+asyncpg"
+    assert parsed.hostname == "localhost"
+    assert parsed.path == f"/{REQUIRED_TEST_DB}"
+    assert configuration.connect_args == {}
+
+
+def test_development_database_requires_a_local_non_test_postgres_url(monkeypatch):
+    monkeypatch.setenv(APP_ENVIRONMENT_ENV, "development")
+    monkeypatch.setenv(
+        "MYMONEY_DEV_DATABASE_URL",
+        "postgresql://dev-user:test-only-password@127.0.0.1:5432/mymoney_dev",
+    )
+
+    configuration = Settings().get_database_configuration()
+
+    parsed = urlsplit(configuration.url)
+    assert parsed.scheme == "postgresql+asyncpg"
+    assert parsed.hostname == "127.0.0.1"
+    assert parsed.path == "/mymoney_dev"
+    assert configuration.connect_args == {}
+
+
+def test_development_database_rejects_remote_or_test_targets(monkeypatch):
+    monkeypatch.setenv(APP_ENVIRONMENT_ENV, "development")
+    for url in (
+        "postgresql://dev-user:test-only-password@db.example.test/mymoney_dev",
+        f"postgresql://dev-user:test-only-password@localhost/{REQUIRED_TEST_DB}",
+    ):
+        monkeypatch.setenv("MYMONEY_DEV_DATABASE_URL", url)
+        with pytest.raises(ConfigurationError) as exc_info:
+            Settings().get_database_configuration()
+        assert url not in str(exc_info.value)
+        assert "test-only-password" not in str(exc_info.value)
+
+
+def test_production_database_uses_verified_tls_and_bounded_pool(monkeypatch):
+    _set_production_environment(monkeypatch)
+
+    configuration = Settings().get_database_configuration()
+
+    parsed = urlsplit(configuration.url)
+    tls_context = configuration.connect_args["ssl"]
+    assert parsed.scheme == "postgresql+asyncpg"
+    assert parsed.hostname == "db.example.test"
+    assert parsed.path == "/mymoney_prod"
+    assert "sslmode" not in parsed.query
+    assert isinstance(tls_context, ssl.SSLContext)
+    assert tls_context.verify_mode == ssl.CERT_REQUIRED
+    assert tls_context.check_hostname
+    assert configuration.pool_size > 0
+    assert configuration.max_overflow >= 0
+    assert configuration.pool_timeout > 0
+    assert configuration.pool_recycle > 0
+    assert "test-only-password" not in repr(configuration)
+
+
+@pytest.mark.parametrize(
+    "database_url",
+    (
+        "sqlite:///not-allowed",
+        "postgresql://test-user:test-only-password@localhost/mymoney_prod",
+        "postgresql://test-user:test-only-password@127.0.0.1/mymoney_prod",
+        f"postgresql://test-user:test-only-password@db.example.test/{REQUIRED_TEST_DB}",
+        "postgresql://test-user:test-only-password@db.example.test/mymoney_prod?sslmode=disable",
+        "postgresql://test-user:test-only-password@db.example.test/mymoney_prod?sslmode=prefer",
+        "postgresql://test-user:test-only-password@db.example.test/mymoney_prod?ssl=disable",
+        "postgresql://test-user:test-only-password@db.example.test:invalid/mymoney_prod",
+        "postgresql://test-user:test-only-password@db.localhost/mymoney_prod",
+        "postgresql://test-user@db.example.test/mymoney_prod",
+    ),
+)
+def test_production_rejects_invalid_or_insecure_database_urls(
+    monkeypatch,
+    database_url,
+):
+    _set_production_environment(monkeypatch, database_url=database_url)
+
+    with pytest.raises(ConfigurationError) as exc_info:
+        Settings().get_database_configuration()
+
+    assert database_url not in str(exc_info.value)
+    assert "test-only-password" not in str(exc_info.value)
+
+
+def test_production_does_not_fall_back_to_test_database_environment(monkeypatch):
+    _set_production_environment(monkeypatch)
+    monkeypatch.setenv(
+        "MYMONEY_TEST_DB_URL",
+        "postgresql+asyncpg://test-user:test-only-password@localhost:5432/"
+        + REQUIRED_TEST_DB,
+    )
+
+    configuration = Settings().get_database_configuration()
+
+    assert urlsplit(configuration.url).hostname == "db.example.test"
+    assert urlsplit(configuration.url).path == "/mymoney_prod"
+
+
+def test_production_requires_its_database_url_even_if_test_url_exists(monkeypatch):
+    _set_production_environment(monkeypatch)
+    monkeypatch.delenv(PRODUCTION_DATABASE_URL_ENV)
+    monkeypatch.setenv(
+        "MYMONEY_TEST_DB_URL",
+        "postgresql+asyncpg://test-user:test-only-password@localhost:5432/"
+        + REQUIRED_TEST_DB,
+    )
+
+    with pytest.raises(ConfigurationError) as exc_info:
+        Settings().get_database_configuration()
+
+    assert PRODUCTION_DATABASE_URL_ENV in str(exc_info.value)
+    assert "test-only-password" not in str(exc_info.value)
+
+
+def test_production_requires_all_authentication_and_email_secrets(
+    monkeypatch,
+):
+    secret_names = (
+        "OTP_HMAC_SECRET",
+        "AUTH_RATE_LIMIT_HMAC_SECRET",
+        "AUTH_CSRF_HMAC_SECRET",
+        "RESEND_API_KEY",
+        "RESEND_FROM_EMAIL",
+    )
+    for secret_name in secret_names:
+        _set_production_environment(monkeypatch)
+        monkeypatch.delenv(secret_name)
+        with pytest.raises(ConfigurationError) as exc_info:
+            Settings().validate_production_configuration()
+        assert secret_name in str(exc_info.value)
+        assert "test-only-password" not in str(exc_info.value)
+
+
+def test_production_requires_explicit_secure_cookies(monkeypatch):
+    _set_production_environment(monkeypatch)
+    monkeypatch.delenv("SESSION_COOKIE_SECURE")
+    with pytest.raises(ConfigurationError) as exc_info:
+        Settings().validate_production_configuration()
+    assert "SESSION_COOKIE_SECURE" in str(exc_info.value)
+
+    monkeypatch.setenv("SESSION_COOKIE_SECURE", "false")
+    with pytest.raises(ConfigurationError):
+        Settings().validate_production_configuration()
+
+
+def test_production_authentication_secrets_must_be_distinct(monkeypatch):
+    _set_production_environment(monkeypatch)
+    monkeypatch.setenv("AUTH_CSRF_HMAC_SECRET", "test-only-otp-secret-" + "a" * 32)
+    with pytest.raises(ConfigurationError) as exc_info:
+        Settings().validate_production_configuration()
+    assert "distinct" in str(exc_info.value)
+
+
+def test_runtime_validation_requires_secrets_only_in_production(monkeypatch):
+    monkeypatch.setenv(APP_ENVIRONMENT_ENV, "test")
+    Settings().validate_runtime_configuration()
+
+    _set_production_environment(monkeypatch)
+    monkeypatch.delenv("OTP_HMAC_SECRET")
+    with pytest.raises(ConfigurationError):
+        Settings().validate_runtime_configuration()
+
+
 def test_pgpass_selects_only_the_test_database(tmp_path):
     other_password = "other-database-password"
     selected_password = "selected-test-password"
@@ -216,8 +425,12 @@ def test_configparser_escapes_encoded_credentials():
 def test_alembic_configuration_loads_without_connecting():
     config = Config(str(ROOT / "backend" / "alembic.ini"))
     script = ScriptDirectory.from_config(config)
-    assert script.get_heads() == ["0005_user_journal_entries"]
+    assert script.get_heads() == ["0006_demo_import_dedupe"]
     source = (ROOT / "backend" / "alembic" / "env.py").read_text(encoding="utf-8")
-    assert "get_verified_test_db_url" in source
+    assert "get_database_configuration" in source
+    assert "get_verified_test_db_url" not in source
+    assert "settings.validate_safety" not in source
+    assert "connect_args=dict(database_configuration.connect_args)" in source
+    assert "pool.NullPool" in source
     assert "escape_config_value" in source
     assert "sqlite" not in source.lower()

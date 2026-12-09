@@ -1,0 +1,34 @@
+{% extends "pages/auth/base.html" %}
+
+{% block auth_page_title %}Create Account{% endblock %}
+{% block auth_heading %}Create your account{% endblock %}
+{% block auth_intro %}Start with an individual account. We will ask you to verify your email before you can log in.{% endblock %}
+
+{% block auth_content %}
+<form class="site-form" action="/api/auth/register" method="post" data-auth-action="register">
+  <label class="site-field" for="register-username">
+    <span>Username</span>
+    <input id="register-username" name="username" type="text" required minlength="3" maxlength="40"
+           pattern="[A-Za-z0-9_\-]+" autocomplete="username" autocapitalize="none">
+    <small>Use 3-40 letters, numbers, underscores, or hyphens.</small>
+  </label>
+  <label class="site-field" for="register-email">
+    <span>Email address</span>
+    <input id="register-email" name="email" type="email" required maxlength="255" autocomplete="email">
+  </label>
+  <label class="site-field" for="register-password">
+    <span>Password</span>
+    <input id="register-password" name="password" type="password" required minlength="8" maxlength="128"
+           autocomplete="new-password">
+    <small>At least 8 characters and include a number or symbol.</small>
+  </label>
+  <p class="site-form-status" data-status role="status" aria-live="polite"></p>
+  <button class="site-button site-button-primary site-button-full" type="submit">Create Account</button>
+</form>
+{% endblock %}
+
+{% block auth_footer %}
+<p>Already have an account? <a href="{{ url_for('login_page') }}">Log in</a></p>
+<p class="auth-next-step">After registering, enter your email verification code.</p>
+<a href="{{ url_for('verify_email_page') }}">Go to email verification</a>
+{% endblock %}
