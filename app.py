@@ -10,10 +10,23 @@ from datetime import date as date_type
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Literal, Optional
+from urllib.parse import urlsplit
 
-from fastapi import Body, FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi import Body, FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
+from root_auth import (
+    SESSION_COOKIE_NAME,
+    SESSION_TTL_SECONDS,
+    LoginAttemptLimiter,
+    create_session_cookie,
+    load_auth_config,
+    read_session_csrf,
+    verify_csrf_token,
+    verify_owner_password,
+)
 
 BASE = Path(__file__).resolve().parent
 DB_FILE = BASE / "mymoney.db"
@@ -36,6 +49,81 @@ MOODS = (
 )
 
 app = FastAPI(title="MyMoney")
+app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
+templates = Jinja2Templates(directory=BASE / "templates")
+login_attempt_limiter = LoginAttemptLimiter()
+PUBLIC_AUTH_PATHS = {"/api/auth/session", "/api/auth/login"}
+
+
+def _local_host(host):
+    return (host or "").lower().strip("[]") in {"localhost", "127.0.0.1", "::1"}
+
+
+def _same_origin_request(request):
+    origin = request.headers.get("origin")
+    if not origin:
+        return False
+    try:
+        parsed = urlsplit(origin)
+        origin_port = parsed.port or (443 if parsed.scheme == "https" else 80)
+        request_port = request.url.port or (443 if request.url.scheme == "https" else 80)
+    except ValueError:
+        return False
+    return (
+        parsed.scheme == request.url.scheme
+        and parsed.hostname is not None
+        and parsed.hostname.lower() == (request.url.hostname or "").lower()
+        and origin_port == request_port
+        and not parsed.username
+        and not parsed.password
+        and parsed.path in {"", "/"}
+        and not parsed.query
+        and not parsed.fragment
+    )
+
+
+@app.middleware("http")
+async def protect_financial_api(request: Request, call_next):
+    if not request.url.path.startswith("/api/") or request.url.path in PUBLIC_AUTH_PATHS:
+        return await call_next(request)
+
+    config = load_auth_config()
+    if config is None:
+        return JSONResponse(
+            {"detail": "Owner authentication is not configured."},
+            status_code=503,
+            headers={"Cache-Control": "no-store"},
+        )
+
+    csrf_token = read_session_csrf(
+        request.cookies.get(SESSION_COOKIE_NAME),
+        config.session_secret,
+    )
+    if csrf_token is None:
+        return JSONResponse(
+            {"detail": "Authentication required."},
+            status_code=401,
+            headers={"Cache-Control": "no-store"},
+        )
+
+    if request.method not in {"GET", "HEAD", "OPTIONS"}:
+        if not _same_origin_request(request):
+            return JSONResponse(
+                {"detail": "A same-origin request is required."},
+                status_code=403,
+                headers={"Cache-Control": "no-store"},
+            )
+        if not verify_csrf_token(
+            csrf_token,
+            request.headers.get("x-csrf-token"),
+        ):
+            return JSONResponse(
+                {"detail": "A valid CSRF token is required."},
+                status_code=403,
+                headers={"Cache-Control": "no-store"},
+            )
+
+    return await call_next(request)
 
 
 def db():
@@ -237,6 +325,10 @@ class AmountIn(BaseModel):
 
 class NewPerson(BaseModel):
     name: str = Field(..., min_length=1, max_length=40)
+
+
+class OwnerLoginIn(BaseModel):
+    password: str = Field(..., min_length=1, max_length=1024)
 
 
 class IncomingIn(BaseModel):
@@ -1728,8 +1820,74 @@ def list_backups():
 
 
 @app.get("/")
-def home():
-    return FileResponse(BASE / "index.html")
+def home(request: Request):
+    return templates.TemplateResponse(request=request, name="pages/app.html")
+
+
+@app.get("/api/auth/session")
+def read_auth_session(request: Request):
+    config = load_auth_config()
+    if config is None:
+        data = {"configured": False, "authenticated": False}
+    else:
+        csrf_token = read_session_csrf(
+            request.cookies.get(SESSION_COOKIE_NAME),
+            config.session_secret,
+        )
+        data = {"configured": True, "authenticated": csrf_token is not None}
+        if csrf_token is not None:
+            data["csrf_token"] = csrf_token
+    return JSONResponse(data, headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/auth/login")
+def login_owner(data: OwnerLoginIn, request: Request):
+    config = load_auth_config()
+    if config is None:
+        raise HTTPException(503, "Owner authentication is not configured.")
+    if request.headers.get("origin") and not _same_origin_request(request):
+        raise HTTPException(403, "A same-origin login request is required.")
+    if not _local_host(request.url.hostname) and request.url.scheme != "https":
+        raise HTTPException(400, "HTTPS is required outside localhost.")
+
+    client = request.client.host if request.client else "unknown"
+    if not login_attempt_limiter.allow(client):
+        raise HTTPException(429, "Too many sign-in attempts. Try again later.")
+    if not verify_owner_password(data.password, config.password_hash):
+        raise HTTPException(401, "The owner password is incorrect.")
+    login_attempt_limiter.reset(client)
+
+    cookie, csrf_token = create_session_cookie(config.session_secret)
+    response = JSONResponse(
+        {"authenticated": True, "csrf_token": csrf_token},
+        headers={"Cache-Control": "no-store"},
+    )
+    response.set_cookie(
+        SESSION_COOKIE_NAME,
+        cookie,
+        max_age=SESSION_TTL_SECONDS,
+        httponly=True,
+        secure=request.url.scheme == "https" or not _local_host(request.url.hostname),
+        samesite="strict",
+        path="/",
+    )
+    return response
+
+
+@app.post("/api/auth/logout")
+def logout_owner(request: Request):
+    response = JSONResponse(
+        {"authenticated": False},
+        headers={"Cache-Control": "no-store"},
+    )
+    response.delete_cookie(
+        SESSION_COOKIE_NAME,
+        path="/",
+        httponly=True,
+        secure=request.url.scheme == "https" or not _local_host(request.url.hostname),
+        samesite="strict",
+    )
+    return response
 
 
 @app.get("/api/people")
